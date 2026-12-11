@@ -818,12 +818,12 @@ function PageContent({ page }: { page: PageId }) {
       {page === "accounts" && (
         <>
           {findTab("discord") && <Discord />}
-          <TradingSettings />
+          {findTab("trading") && <TradingSettings />}
           <GithubSettings />
           {/* Their widgets are the Windows bar's alone. */}
           {!noWinApis && <RevenueSettings />}
           {!noWinApis && <CloudflareSettings />}
-          <LeetcodeSettings />
+          {findTab("leetcode") && <LeetcodeSettings />}
           <CalendarSettings />
           <KeysNote />
         </>

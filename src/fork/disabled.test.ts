@@ -1,22 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OFF, drop, holdOptions, leaveOut } from "./disabled.ts";
+import { OFF, drop, holdOptions, kept, leaveOut, leaveOutVariants } from "./disabled.ts";
 import { TOOL_IDS, DEFAULT_OFF } from "../settings/tools.ts";
 import { CLOSED_DEFAULTS, PART_IDS, normalizeClosed } from "../notch/row/parts.ts";
 import { PRESETS, applyPreset, matchPreset } from "../features/setup/presets.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-// What Holmlet leaves out, plus a sample, so the test checks the way it leaves while the list is short: a tool of a preset (convert),
-// one that is not (teleprompter), a part of the presets and the row (equalizer), one of the row and the bar (leetcode), a widget of the bar alone (revenue).
-const tools = [...OFF.tools, "teleprompter", "convert"];
-const parts = [...OFF.parts, "leetcode", "equalizer", "revenue"];
-leaveOut({ tools, parts, options: {} });
+// What Holmlet leaves out, plus a sample, so the test checks the way it leaves whatever the list holds: a tool of a preset (convert),
+// one that is not (colour), a part of the presets and the row (equalizer), a widget of the bar alone (revenue), a version of a widget (title's disc).
+const tools = [...OFF.tools, "colour", "convert"];
+const parts = [...OFF.parts, "equalizer", "revenue"];
+const variants = { ...OFF.variants, title: ["disc"] };
+leaveOut({ tools, parts, options: {}, variants });
 
 // Read after leaveOut, as every window reads them after boot.ts.
-const { TOOL_BUTTONS, normalizeTaskbar } = await import("../features/taskbar/model.ts");
-const { addableTools, isWidget } = await import("../features/taskbar/widgets.ts");
+const { TOOL_BUTTONS, WIDGET_VARIANTS, normalizeTaskbar, variantOf } = await import("../features/taskbar/model.ts");
+const { addableTools, isWidget, widgetChoices } = await import("../features/taskbar/widgets.ts");
+leaveOutVariants(WIDGET_VARIANTS, { tools, parts, options: {}, variants });
 
 test("a tool left out is in no list: the settings, the presets, the bar's buttons and Add tool", () => {
   for (const id of tools) {
@@ -50,6 +52,48 @@ test("a part left out is in no list: the closed row, its defaults, the presets, 
   const bar = normalizeTaskbar({ zones: { left: ["revenue", "leetcode"], center: ["start"], right: ["weather"] } });
   assert.deepEqual(bar.zones.left, []);
   assert.ok(bar.zones.right.includes("weather"));
+});
+
+test("a version left out is offered no more, and one saved draws the widget's first", () => {
+  const all = WIDGET_VARIANTS as Record<string, readonly string[]>;
+  for (const [id, versions] of Object.entries(variants)) {
+    const widget = id as keyof typeof WIDGET_VARIANTS;
+    for (const v of versions) {
+      assert.ok(!all[id].includes(v), `${id}: ${v}`);
+      assert.ok(!widgetChoices(widget, false).some((c) => c.variant === v), `${id}: ${v}`);
+      assert.equal(variantOf({ [id]: v }, widget), all[id][0]);
+      assert.ok(!Object.hasOwn(normalizeTaskbar({ variants: { [id]: v } }).variants, id), `${id}: ${v}`);
+    }
+    assert.ok(all[id].length > 0, id);
+  }
+});
+
+test("settings saved with what is left out on load without it", () => {
+  const closed = normalizeClosed({ order: [...OFF.parts, "clock"], parts: Object.fromEntries(OFF.parts.map((id) => [id, true])) });
+  assert.ok(!closed.order.some((id) => OFF.parts.includes(id)));
+  const saved = { productivity: { quotes: true, search: "off" } };
+  const held = holdOptions(saved);
+  for (const [path, value] of Object.entries(OFF.options)) {
+    assert.equal(path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], held), value, path);
+    assert.equal(kept(path), false, path);
+  }
+  assert.equal(kept("productivity.search"), true);
+});
+
+test("every option left out names a setting, and the row of each is hidden", () => {
+  const store = read("../settings/store.ts");
+  for (const path of Object.keys(OFF.options)) {
+    const key = path.split(".").at(-1)!;
+    assert.match(store, new RegExp(`\\b${key}: `), path);
+  }
+  assert.ok(read("../features/water/WaterSettings.tsx").includes('kept("productivity.quotes") && ('));
+});
+
+test("the settings sections crest shows without the tool's tab stay guarded", () => {
+  const view = read("../features/settings/SettingsView.tsx");
+  for (const [tool, section] of [["trading", "TradingSettings"], ["leetcode", "LeetcodeSettings"]]) {
+    if (OFF.tools.includes(tool)) assert.ok(view.includes(`{findTab("${tool}") && <${section} />}`), section);
+  }
 });
 
 test("a preset still matches once what it named is left out", () => {

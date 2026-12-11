@@ -11,15 +11,21 @@ export interface LeftOut {
   tools: readonly string[];
   /** Parts of the closed row and widgets of the bar, ids of src/notch/row/parts.ts. */
   parts: readonly string[];
-  /** Settings held at one value: a dotted path into the settings, and the value it keeps. Their rows are hidden where they are drawn. */
+  /** Settings held at one value: a dotted path into the settings, and the value it keeps. Their rows are hidden where they are drawn (kept). */
   options: Readonly<Record<string, unknown>>;
+  /** Versions of a bar widget that stays, by its id (WIDGET_VARIANTS, src/features/taskbar/model.ts): one saved draws the first version. */
+  variants: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The one list of what Holmlet leaves out. */
 export const OFF: LeftOut = {
-  tools: [],
-  parts: [],
-  options: {},
+  // The teleprompter, the portfolio (its id is trading) and LeetCode; the timer still reads the teleprompter's clock format.
+  tools: ["teleprompter", "trading", "leetcode"],
+  parts: ["leetcode"],
+  // The quote of the day in Overview.
+  options: { "productivity.quotes": false },
+  // The crypto widget stays, with its coin and its stock, without the portfolio's total.
+  variants: { crypto: ["portfolio"] },
 };
 
 /** Takes the items `off` names out of `list` in place: crest's lists are constants, read by other modules as they load. */
@@ -43,6 +49,14 @@ export function leaveOut(off: LeftOut): void {
     drop(p.parts, part);
   }
 }
+
+/** Takes the versions `off` names out of the bar's widgets' (WIDGET_VARIANTS), read each time a widget draws or its choices show. */
+export function leaveOutVariants(variants: Readonly<Record<string, readonly string[]>>, off: LeftOut): void {
+  for (const [id, versions] of Object.entries(off.variants)) if (variants[id]) drop(variants[id], (v) => versions.includes(v));
+}
+
+/** Whether a setting's row still shows: false for an option Holmlet leaves out, at its dotted path. */
+export const kept = (option: string): boolean => !Object.hasOwn(OFF.options, option);
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
