@@ -138,6 +138,7 @@ pub(crate) fn unwatch() {
 
 /// The watch thread: a read at once, then one after each change and each SAFETY_MS, until the stop event is set.
 fn run(app: &AppHandle, stop: HANDLE) {
+    crate::fork::meter::task("taskbar.badges");
     let Some(dir) = folder() else { return };
     loop {
         tell(app);

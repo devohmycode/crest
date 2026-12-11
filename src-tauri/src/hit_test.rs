@@ -455,6 +455,7 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
     #[cfg(windows)]
     let Ok(hwnd) = window.hwnd().map(|h| h.0 as isize) else { return };
     thread::spawn(move || {
+        crate::fork::meter::task("cursor");
         // `None` forces a defined state on the first pass.
         let mut last_inside: Option<bool> = None;
         let mut last_on_pet = false;

@@ -885,6 +885,7 @@ impl Placement<'_> {
 #[cfg(windows)]
 pub fn spawn(app: AppHandle, window: WebviewWindow) {
     thread::spawn(move || {
+        crate::fork::meter::task("foreground");
         let Ok(own) = window.hwnd() else { return };
         let mut last_fullscreen = false;
         let mut last_behavior: Option<Behavior> = None;

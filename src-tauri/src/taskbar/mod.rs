@@ -221,6 +221,7 @@ pub(crate) fn shutdown() {
 }
 
 unsafe fn run(ready: Sender<isize>, app: AppHandle) {
+    crate::fork::meter::task("taskbar");
     unsafe {
         let com = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
         TASKBAR_CREATED.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::SeqCst);

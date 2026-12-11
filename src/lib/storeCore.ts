@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { countSets } from "../fork/meter/stores.ts";
 
 /*
  * The store itself, with its storage and its window passed in: store.ts gives it localStorage and the page's window, and tests a
@@ -79,5 +80,6 @@ export function makeStore<T>(initial: T, persist: Persist | null): Store<T> {
     },
     use: () => useSyncExternalStore(store.subscribe, store.get),
   };
+  countSets(store, persist?.key);
   return store;
 }

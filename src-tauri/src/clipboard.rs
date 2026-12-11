@@ -427,6 +427,7 @@ fn local_stamp() -> String {
 
 pub fn spawn(app: AppHandle) {
     thread::spawn(move || {
+        crate::fork::meter::task("clipboard");
         let formats = PrivateFormats::register();
         let state = app.state::<ClipboardState>();
         // Ignore whatever is already in the clipboard at startup.

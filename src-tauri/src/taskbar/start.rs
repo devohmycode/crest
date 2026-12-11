@@ -134,6 +134,7 @@ pub(crate) fn end(join: bool) {
 /// The visibility thread: the sink is advised until the stop event is set, then unadvised, all COM released before COM ends.
 /// A re-arm unadvises it and advises it again on a new object; one not advised is tried again every `RETRY_MS`.
 fn watch(stop: HANDLE, rearm: HANDLE) {
+    crate::fork::meter::task("taskbar.start");
     let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
     {
         let sink: IAppVisibilityEvents = Sink.into();
