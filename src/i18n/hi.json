@@ -2465,6 +2465,7 @@
   "CPU": "CPU",
   "GPU": "GPU",
   "Anteil an allen Prozessorkernen": "सभी प्रोसेसर कोर का हिस्सा",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}, WebView2 {webview} (इसमें ग्राफ़िक्स {graphics})",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (इसमें ग्राफ़िक्स {graphics}), Pomelo व्हील {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "ग्राफ़िक्स कार्ड का सबसे व्यस्त इंजन, जैसे टास्क मैनेजर में",
   "Was am meisten kostet": "सबसे ज़्यादा क्या लेता है",

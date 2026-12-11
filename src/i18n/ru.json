@@ -2465,6 +2465,7 @@
   "CPU": "ЦП",
   "GPU": "ГП",
   "Anteil an allen Prozessorkernen": "Доля всех ядер процессора",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}, WebView2 {webview} (из них графика {graphics})",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (из них графика {graphics}), Колесо Pomelo {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "Самый загруженный блок видеокарты, как в диспетчере задач",
   "Was am meisten kostet": "Что стоит больше всего",

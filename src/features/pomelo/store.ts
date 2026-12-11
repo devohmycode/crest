@@ -6,6 +6,7 @@ import { language, t } from "../../i18n";
 import { engineLang } from "../files/model";
 import { engine } from "../files/store";
 import { defaultsOf, parseSchema, valuesOf, type SchemaPage, type WheelState } from "./model";
+import { kept } from "../../fork/disabled";
 
 /*
  * The Pomelo wheel's state outside its pages: the switch sent from the notch, the wheel's state as Rust reports it, and the
@@ -13,7 +14,7 @@ import { defaultsOf, parseSchema, valuesOf, type SchemaPage, type WheelState } f
  */
 
 /** Windows only (the Store build too, with the package inside its own); in the browser while developing and in the site's demo, on src/dev/pomelo-sample.ts. */
-export const pomeloOffered = !noWinApis && (isNative || import.meta.env.DEV || import.meta.env.MODE === "demo");
+export const pomeloOffered = !noWinApis && (isNative || import.meta.env.DEV || import.meta.env.MODE === "demo") && kept("pomelo.wheel");
 
 export const wheelState = createStore<WheelState>({ phase: "off", locked: false });
 
