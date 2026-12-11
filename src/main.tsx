@@ -1,3 +1,4 @@
+import "./fork/boot"; // First: what Holmlet leaves out leaves crest's lists before any module reads them.
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";

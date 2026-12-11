@@ -88,6 +88,7 @@ import { Files } from "../ui/iconset";
 import { FilesView } from "../features/files/FilesView";
 import { pluginTab } from "../features/plugins/tabs";
 import { isMac, isLinux, noWinApis } from "../platform/native";
+import { OFF, drop } from "../fork/disabled";
 
 /** Tools built on Windows APIs with no Mac version yet (src-tauri/src/macos/); a Mac doesn't list them. */
 /** Tools whose backend has no Linux version yet (wallpapers and screen time answer "unsupported" there). */
@@ -167,6 +168,7 @@ export const tabs: NotchTab[] = ([
   { id: "translate", hue: "cyan", label: "Übersetzen", icon: Translate, size: { w: 640, h: 340 }, View: TranslateView },
   { id: "files", hue: "lime", label: "Dateien", icon: Files, size: { w: 580, h: 340 }, View: FilesView },
 ] satisfies NotchTab[]).filter((t) => (!noWinApis || !WINDOWS_ONLY.has(t.id) || (isLinux && LINUX_TOOLS.has(t.id))) && !(isLinux && NOT_ON_LINUX.has(t.id)));
+drop(tabs, (t) => OFF.tools.includes(t.id)); // What Holmlet leaves out (src/fork/disabled.ts): its settings, guarded by findTab, go too.
 
 /** Settings: reached via the gear, not in the tool bar. */
 export const settingsTab: NotchTab = { id: "settings", label: "Einstellungen", icon: GearSix, size: { w: 660, h: 460 }, View: SettingsView };
