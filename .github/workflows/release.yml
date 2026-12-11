@@ -118,7 +118,7 @@ jobs:
           foreach ($target in 'x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc') {
             cargo build --release --bin holmlet-notify --target $target
             if ($LASTEXITCODE) { exit 1 }
-            if (-not (Test-Path "target/$target/release/crest-notify.exe")) { Write-Error "target/$target/release/crest-notify.exe is missing"; exit 1 }
+            if (-not (Test-Path "target/$target/release/holmlet-notify.exe")) { Write-Error "target/$target/release/holmlet-notify.exe is missing"; exit 1 }
           }
       - name: Installer x64
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
