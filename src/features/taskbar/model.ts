@@ -46,6 +46,12 @@ const COMBINES: Combine[] = ["always", "full", "never"];
 /** What a double click on the bar's empty space does: nothing, Show desktop, or Task Manager. */
 export type EmptyDouble = "none" | "desktop" | "taskmgr";
 const EMPTY_DOUBLES: EmptyDouble[] = ["none", "desktop", "taskmgr"];
+/** What the middle button does on the bar's empty space: nothing, or play and pause the music. */
+export type EmptyMiddle = "none" | "playpause";
+const EMPTY_MIDDLES: EmptyMiddle[] = ["none", "playpause"];
+/** What the mouse's side buttons do on the bar's empty space: nothing, or Back the previous track and Forward the next. */
+export type EmptySide = "none" | "tracks";
+const EMPTY_SIDES: EmptySide[] = ["none", "tracks"];
 
 /**
  * The bar: on or off, the items in each zone, the bar's height and its icons' size in CSS px, its background (the closed
@@ -98,6 +104,10 @@ export interface TaskbarSettings {
   combine: Combine;
   /** A double click on the bar beside its buttons, or in the gap under it. */
   emptyDouble: EmptyDouble;
+  /** A middle click there, as the media keys would take it. */
+  emptyMiddle: EmptyMiddle;
+  /** A click of the mouse's side buttons there. */
+  emptySide: EmptySide;
   /** An app asking for attention pulses and holds the bar up, as Windows' "Show flashing on taskbar apps". */
   flashing: boolean;
   /** The middle button on an app with windows: a new instance (Windows' default) or close them all. */
@@ -195,6 +205,8 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   endTask: false,
   combine: "always",
   emptyDouble: "none",
+  emptyMiddle: "none",
+  emptySide: "none",
   flashing: true,
   middleClick: "new",
   windowCount: false,
@@ -363,6 +375,8 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     endTask: s.endTask === true,
     combine: COMBINES.includes(s.combine as Combine) ? (s.combine as Combine) : d.combine,
     emptyDouble: EMPTY_DOUBLES.includes(s.emptyDouble as EmptyDouble) ? (s.emptyDouble as EmptyDouble) : d.emptyDouble,
+    emptyMiddle: EMPTY_MIDDLES.includes(s.emptyMiddle as EmptyMiddle) ? (s.emptyMiddle as EmptyMiddle) : d.emptyMiddle,
+    emptySide: EMPTY_SIDES.includes(s.emptySide as EmptySide) ? (s.emptySide as EmptySide) : d.emptySide,
     flashing: s.flashing !== false,
     middleClick: s.middleClick === "close" || s.middleClick === "none" ? s.middleClick : "new",
     windowCount: s.windowCount === true,

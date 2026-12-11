@@ -23,7 +23,7 @@ import { normalizeFavorites } from "../launcher/apps";
 import { activeTheme, darkInk } from "../themes/store";
 import { GlassFps, GlassSlider, WindowsBlockNote, useWindowsBlock } from "../themes/ThemeSettings";
 import { barLook, barVeil, themeVeils } from "./look";
-import { fitIcon, HEIGHT, ICON, moveItem, START_ICONS, stepFocus, stepItem, taskbarShown, TOOL_BUTTONS, TRANSPARENCY, WIDGET_SIZE, STATUS_STYLES, type BarItem, type AppsOn, type BarEdge, type BarShape, type Combine, type EmptyDouble, type MarkStyle, type StartIcon, type StatusIcons, type StatusStyle, type SysItem, type ToolItem, type Zone } from "./model";
+import { fitIcon, HEIGHT, ICON, moveItem, START_ICONS, stepFocus, stepItem, taskbarShown, TOOL_BUTTONS, TRANSPARENCY, WIDGET_SIZE, STATUS_STYLES, type BarItem, type AppsOn, type BarEdge, type BarShape, type Combine, type EmptyDouble, type EmptyMiddle, type EmptySide, type MarkStyle, type StartIcon, type StatusIcons, type StatusStyle, type SysItem, type ToolItem, type Zone } from "./model";
 import { demoBarOffered, setTaskbar } from "./store";
 import { AddSys, AddTool, AddWidget, WidgetOptions } from "./WidgetRows";
 import { toolInfo } from "./toolInfo";
@@ -53,6 +53,8 @@ const ITEM_LABEL: Record<Exclude<BarItem, PartId | ToolItem | SysItem>, string> 
 const SHAPE_LABEL: Record<BarShape, string> = { docked: "Angedockt", floating: "Schwebend", capsule: "Kapsel", tiles: "Kacheln" };
 const COMBINE_LABEL: Record<Combine, string> = { always: "Immer", full: "Wenn die Taskleiste voll ist", never: "Nie" };
 const EMPTY_DOUBLE_LABEL: Record<EmptyDouble, string> = { none: "Nichts", desktop: "Desktop anzeigen", taskmgr: "Task-Manager" };
+const EMPTY_MIDDLE_LABEL: Record<EmptyMiddle, string> = { none: "Nichts", playpause: "Abspielen/Pause" };
+const EMPTY_SIDE_LABEL: Record<EmptySide, string> = { none: "Nichts", tracks: "Vorheriger/Nächster Titel" };
 const STATUS_STYLE_LABEL: Record<StatusStyle, string> = { apple: "iPhone und Mac", windows: "Windows 11", icons: "Crest-Symbole", cells: "Zellen" };
 /** Stato's three glyphs in Taskbar → General, each with its own style. */
 const STATUS_ICON_ROWS: [keyof StatusIcons, RowSymbol, string][] = [["net", "wifi", "WLAN"], ["sound", "volume_up", "Lautstärke"], ["battery", "battery_full", "Akku"]];
@@ -83,9 +85,9 @@ export function TaskbarSwitch() {
   );
 }
 
-/** Taskbar → General: the bar on or off, whether it slides away when a window touches it, what a double click beside its buttons does, and where the system icons it leaves out are. */
+/** Taskbar → General: the bar on or off, whether it slides away when a window touches it, what a double, middle or side click beside its buttons does, and where the system icons it leaves out are. */
 export function TaskbarGeneral() {
-  const { enabled, autoHide, activeScreenOnly, hideAlways, hideMotion, windowAnimation, shape, emptyDouble, flashing, wheelVolume, batteryPercent, statusIcons, allScreens, appsOn, clockAll, winKeys } = settings.use().taskbar;
+  const { enabled, autoHide, activeScreenOnly, hideAlways, hideMotion, windowAnimation, shape, emptyDouble, emptyMiddle, emptySide, flashing, wheelVolume, batteryPercent, statusIcons, allScreens, appsOn, clockAll, winKeys } = settings.use().taskbar;
   // The Store package cannot hand the Windows keys to the bar (Rust keys.rs): no switch there.
   const store = update.use().store;
   // Bars that stay up with auto-hide on (Rust front.rs `stays_up`), read as the page opens and when the switch changes.
@@ -238,6 +240,22 @@ export function TaskbarGeneral() {
           value={emptyDouble}
           options={(Object.keys(EMPTY_DOUBLE_LABEL) as EmptyDouble[]).map((v) => ({ value: v, label: t(EMPTY_DOUBLE_LABEL[v]) }))}
           onChange={(emptyDouble) => setTaskbar({ emptyDouble })}
+        />
+      </Row>
+      <Row icon="mouse" label={<span className="whitespace-normal">{t("Mittelklick auf eine freie Stelle")}</span>}>
+        <Select
+          width="w-44"
+          value={emptyMiddle}
+          options={(Object.keys(EMPTY_MIDDLE_LABEL) as EmptyMiddle[]).map((v) => ({ value: v, label: t(EMPTY_MIDDLE_LABEL[v]) }))}
+          onChange={(emptyMiddle) => setTaskbar({ emptyMiddle })}
+        />
+      </Row>
+      <Row icon="mouse" label={<span className="whitespace-normal">{t("Seitentasten der Maus auf einer freien Stelle")}</span>} hint={t("Zurück: vorheriger Titel, Vor: nächster Titel")}>
+        <Select
+          width="w-44"
+          value={emptySide}
+          options={(Object.keys(EMPTY_SIDE_LABEL) as EmptySide[]).map((v) => ({ value: v, label: t(EMPTY_SIDE_LABEL[v]) }))}
+          onChange={(emptySide) => setTaskbar({ emptySide })}
         />
       </Row>
       {/* A sentence, not a setting's name: it wraps instead of being cut. Width 0 under Material keeps it beside its icon, as the hints. */}

@@ -289,6 +289,14 @@ test("a double click on the empty bar does nothing at first, and junk is repaire
   for (const v of ["x", 1, null, true]) assert.equal(normalizeTaskbar({ emptyDouble: v }).emptyDouble, "none");
 });
 
+test("the middle and side buttons on the empty bar do nothing at first, and junk is repaired", () => {
+  assert.deepEqual([normalizeTaskbar({}).emptyMiddle, normalizeTaskbar({}).emptySide], ["none", "none"]);
+  assert.equal(normalizeTaskbar({ emptyMiddle: "playpause" }).emptyMiddle, "playpause");
+  assert.equal(normalizeTaskbar({ emptySide: "tracks" }).emptySide, "tracks");
+  for (const v of ["x", 1, null, true, "tracks"]) assert.equal(normalizeTaskbar({ emptyMiddle: v }).emptyMiddle, "none");
+  for (const v of ["x", 1, null, true, "playpause"]) assert.equal(normalizeTaskbar({ emptySide: v }).emptySide, "none");
+});
+
 test("the combine setting is repaired and defaults to one button per app", () => {
   assert.equal(normalizeTaskbar({}).combine, "always");
   for (const c of ["never", "full"]) assert.equal(normalizeTaskbar({ combine: c }).combine, c);
