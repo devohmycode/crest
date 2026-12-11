@@ -10,6 +10,7 @@ import type { PartId } from "../../../notch/row/parts";
 import { isNative } from "../../../platform/native";
 import { BarRest } from "./BarRest";
 import { postFiles } from "../../../platform/drop";
+import { media } from "../../../platform/media";
 import { launcher, openCloudflareDashboard, openStripeDashboard, systemControls, taskbar } from "../../../platform/services";
 import { settings } from "../../../settings/store";
 import { dashboardZone } from "../../cloudflare/cloudflare";
@@ -1041,6 +1042,22 @@ export function TaskbarWindow() {
         if (act === "none" || (e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
         holdBriefly();
         void taskbar.shell(act).catch(() => {});
+      }}
+      // The middle and side buttons there drive the music when the settings say so (#160). Not on a button, nor in the panel.
+      onAuxClick={(e) => {
+        if ((e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
+        const { emptyMiddle, emptySide } = s.taskbar;
+        if (e.button === 1 && emptyMiddle === "playpause") media.toggle();
+        else if (e.button === 3 && emptySide === "tracks") media.previous();
+        else if (e.button === 4 && emptySide === "tracks") media.next();
+      }}
+      // The middle button would start WebView2's autoscroll circle there too.
+      onPointerDown={(e) => {
+        if (e.button === 1) e.preventDefault();
+      }}
+      // WebView2 goes back or forward on the side buttons: never in the bar.
+      onMouseUp={(e) => {
+        if (e.button === 3 || e.button === 4) e.preventDefault();
       }}
     >
       {/* On the closed notch's black, and always under Liquid Glass +, the bar and its menus keep the closed notch's ink whatever the theme (useBarSurface), and its zones keep their sides in any language. */}
