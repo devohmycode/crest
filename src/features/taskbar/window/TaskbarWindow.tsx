@@ -1043,21 +1043,23 @@ export function TaskbarWindow() {
         holdBriefly();
         void taskbar.shell(act).catch(() => {});
       }}
-      // The middle and side buttons there drive the music when the settings say so (#160). Not on a button, nor in the panel.
+      // The middle button there plays or pauses the music when the setting says so (#160). Not on a button, nor in the panel.
       onAuxClick={(e) => {
-        if ((e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
-        const { emptyMiddle, emptySide } = s.taskbar;
-        if (e.button === 1 && emptyMiddle === "playpause") media.toggle();
-        else if (e.button === 3 && emptySide === "tracks") media.previous();
-        else if (e.button === 4 && emptySide === "tracks") media.next();
+        if (e.button !== 1 || s.taskbar.emptyMiddle !== "playpause" || (e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
+        media.toggle();
       }}
       // The middle button would start WebView2's autoscroll circle there too.
       onPointerDown={(e) => {
         if (e.button === 1) e.preventDefault();
       }}
-      // WebView2 goes back or forward on the side buttons: never in the bar.
+      // The side buttons on release: WebView2 reports their mouseup but not always an auxclick. It would also go back or forward
+      // on them, never wanted in the bar. Back is the previous track and Forward the next there, when the setting says so.
       onMouseUp={(e) => {
-        if (e.button === 3 || e.button === 4) e.preventDefault();
+        if (e.button !== 3 && e.button !== 4) return;
+        e.preventDefault();
+        if (s.taskbar.emptySide !== "tracks" || (e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
+        if (e.button === 3) media.previous();
+        else media.next();
       }}
     >
       {/* On the closed notch's black, and always under Liquid Glass +, the bar and its menus keep the closed notch's ink whatever the theme (useBarSurface), and its zones keep their sides in any language. */}
