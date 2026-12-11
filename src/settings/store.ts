@@ -22,6 +22,7 @@ import { normalizeMonitorMode, type MonitorMode } from "../notch/follow";
 import { CALENDAR_DEFAULTS, normalizeCalendar, type CalendarSettings } from "../features/calendar/model";
 import { CLOSED_SIZE_DEFAULTS, fitCapsuleTop, normalizeClosedSize, normalizeLineColor, type ClosedSize, type LineColor } from "../notch/collapsed";
 import { DEFAULT_OFF, TOOL_IDS } from "./tools";
+import { holdOptions } from "../fork/disabled";
 import { normalizeRainRadius, type RainRadius } from "../features/weather/rain";
 import { LYRIC_SOURCE_DEFAULTS, normalizeSources, type LyricSourceSetting } from "../features/now-playing/lyricSources";
 import { normalizeSearch, type SearchSetting } from "../features/overview/search";
@@ -330,6 +331,7 @@ try {
   setAside("notch:settings", localStorage.getItem("notch:settings"));
   settings.set(defaults);
 }
+settings.set(holdOptions); // What Holmlet leaves out keeps one value (src/fork/disabled.ts).
 
 /** Crest's bar is on. Windows only: a Mac, which has no bar, never reads it on from a restored backup. */
 export function barOn(s: Settings): boolean {
