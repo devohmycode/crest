@@ -12,6 +12,7 @@ import { OverviewPowerSettings } from "../overview/OverviewPowerSettings";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
 import { isMac, noWinApis } from "../../platform/native";
 import { Clock, CloudSun, Coffee, Moon, Play, SlidersHorizontal, SpeakerHigh, Sun, Trash, type Icon } from "../../ui/iconset";
+import { kept } from "../../fork/disabled";
 
 /** Each Overview part's name (a key for t()), icon and hue, in Overview's order. */
 const partInfo: Record<OverviewPart, { label: string; icon: Icon; hue: Hue }> = {
@@ -90,9 +91,11 @@ export function ProductivitySettings() {
             <Switch label={t("Datum in neuen Aufgaben erkennen")} checked={p.nlDates} onChange={(nlDates) => set({ nlDates })} />
           </Row>
         )}
+        {kept("productivity.quotes") && (
         <Row icon="format_quote" label={t("Zitat in der Übersicht")} hint={t("Eine kurze Zeile für die schweren Stunden")}>
           <Switch label={t("Zitat in der Übersicht")} checked={p.quotes} onChange={(quotes) => set({ quotes })} />
         </Row>
+        )}
         <Row icon="travel_explore" label={t("Websuche in der Übersicht")} hint={t("Ein Feld, das im Standardbrowser sucht")}>
           <Select<SearchSetting>
             width="w-36"
