@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   build:
+    # Crest's old address only: a fork has nothing to redirect.
+    if: github.repository == 'andrealo20/crest'
     runs-on: ubuntu-latest
     steps:
       - name: Write the redirect page
