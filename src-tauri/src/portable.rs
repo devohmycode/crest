@@ -29,7 +29,7 @@ pub const DATA: &str = "data";
 /// The latest.json platform key of the portable zip for this build's architecture (release.yml). An x64 copy running
 /// emulated on an ARM PC stays on the x64 zip.
 const TARGET: &str = if cfg!(target_arch = "aarch64") { "windows-aarch64-portable" } else { "windows-x86_64-portable" };
-const DOWNLOAD_PAGE: &str = "https://github.com/andrealo20/crest/releases/latest";
+const DOWNLOAD_PAGE: &str = "https://github.com/devohmycode/holmlet/releases/latest";
 const AFTER_UPDATE: &str = "--after-update";
 /// The command-line tool shipped next to Crest.exe (src/bin/crest-notify.rs), updated with it.
 pub const NOTIFY_EXE: &str = "holmlet-notify.exe";
