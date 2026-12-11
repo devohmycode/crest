@@ -2465,6 +2465,7 @@
   "CPU": "CPU",
   "GPU": "GPU",
   "Anteil an allen Prozessorkernen": "すべてのプロセッサ コアに対する割合",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}、WebView2 {webview} (うちグラフィックス {graphics})",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}、WebView2 {webview} (うちグラフィックス {graphics})、Pomelo ホイール {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "タスク マネージャーと同じく、グラフィックス カードで最も使われているエンジン",
   "Was am meisten kostet": "負荷が大きいもの",

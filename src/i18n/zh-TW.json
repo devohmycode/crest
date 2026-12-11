@@ -2464,6 +2464,7 @@
   "CPU": "CPU",
   "GPU": "GPU",
   "Anteil an allen Prozessorkernen": "佔全部處理器核心的比例",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}，WebView2 {webview}（其中圖形 {graphics}）",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}，WebView2 {webview}（其中圖形 {graphics}），Pomelo 轉盤 {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "顯示卡中最忙的引擎，與工作管理員一致",
   "Was am meisten kostet": "最耗資源的項目",

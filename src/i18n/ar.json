@@ -2465,6 +2465,7 @@
   "CPU": "المعالج",
   "GPU": "معالج الرسومات",
   "Anteil an allen Prozessorkernen": "حصة من كل أنوية المعالج",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}، WebView2 {webview} (منها الرسومات {graphics})",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}، WebView2 {webview} (منها الرسومات {graphics})، عجلة Pomelo {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "أكثر محركات بطاقة الرسومات انشغالًا، كما في مدير المهام",
   "Was am meisten kostet": "ما يكلّف أكثر",

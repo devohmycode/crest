@@ -2465,6 +2465,7 @@
   "CPU": "CPU",
   "GPU": "GPU",
   "Anteil an allen Prozessorkernen": "Part de tous les cœurs du processeur",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics})": "Crest {crest}, WebView2 {webview} (dont graphisme {graphics})",
   "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (dont graphisme {graphics}), Roue de Pomelo {pomelo}",
   "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "Le moteur le plus occupé de la carte graphique, comme dans le Gestionnaire des tâches",
   "Was am meisten kostet": "Ce qui coûte le plus",

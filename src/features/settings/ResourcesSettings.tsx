@@ -52,7 +52,7 @@ function Now() {
       <Row
         icon="memory"
         label={t("Arbeitsspeicher")}
-        hint={f && t("Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}", { crest: f.crest, webview: f.webview, graphics: f.graphics, pomelo: f.pomelo })}
+        hint={f && (pomeloOffered ? t("Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}", { crest: f.crest, webview: f.webview, graphics: f.graphics, pomelo: f.pomelo }) : t("Crest {crest}, WebView2 {webview} (davon Grafik {graphics})", { crest: f.crest, webview: f.webview, graphics: f.graphics }))}
       >
         <span className="tabular text-body text-label">{f?.ram ?? dash}</span>
       </Row>

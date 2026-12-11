@@ -71,8 +71,16 @@ test("a version left out is offered no more, and one saved draws the widget's fi
 test("settings saved with what is left out on load without it", () => {
   const closed = normalizeClosed({ order: [...OFF.parts, "clock"], parts: Object.fromEntries(OFF.parts.map((id) => [id, true])) });
   assert.ok(!closed.order.some((id) => OFF.parts.includes(id)));
-  const saved = { productivity: { quotes: true, search: "off" } };
+  // Each option saved on, beside one that stays.
+  const saved: Record<string, unknown> = { productivity: { search: "off" } };
+  for (const path of Object.keys(OFF.options)) {
+    const keys = path.split(".");
+    let at = saved;
+    for (const k of keys.slice(0, -1)) at = (at[k] ??= {}) as Record<string, unknown>;
+    at[keys.at(-1)!] = "on";
+  }
   const held = holdOptions(saved);
+  assert.equal((held.productivity as Record<string, unknown>).search, "off");
   for (const [path, value] of Object.entries(OFF.options)) {
     assert.equal(path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], held), value, path);
     assert.equal(kept(path), false, path);
@@ -87,6 +95,14 @@ test("every option left out names a setting, and the row of each is hidden", () 
     assert.match(store, new RegExp(`\\b${key}: `), path);
   }
   assert.ok(read("../features/water/WaterSettings.tsx").includes('kept("productivity.quotes") && ('));
+});
+
+test("Pomelo left out: not offered, and its crest:// link registered nowhere", () => {
+  if (kept("pomelo.wheel")) return;
+  assert.match(read("../features/pomelo/store.ts"), /export const pomeloOffered = .* && kept\("pomelo\.wheel"\);/);
+  // Crest installed beside Holmlet keeps its own link: the installer registers the schemes listed here.
+  const conf = JSON.parse(read("../../src-tauri/tauri.windows.conf.json"));
+  assert.deepEqual(conf.plugins["deep-link"].desktop.schemes, []);
 });
 
 test("the settings sections crest shows without the tool's tab stay guarded", () => {

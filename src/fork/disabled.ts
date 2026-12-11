@@ -19,12 +19,14 @@ export interface LeftOut {
 
 /** The one list of what Holmlet leaves out. */
 export const OFF: LeftOut = {
-  // The teleprompter, the portfolio (its id is trading) and LeetCode; the timer still reads the teleprompter's clock format.
-  tools: ["teleprompter", "trading", "leetcode"],
+  // The teleprompter, the portfolio (its id is trading), LeetCode and Files, Pomelo's search; the timer still reads the teleprompter's
+  // clock format.
+  tools: ["teleprompter", "trading", "leetcode", "files"],
   // LeetCode's, and the bar's Revenue (Stripe) and Cloudflare widgets.
   parts: ["leetcode", "revenue", "cloudflare"],
-  // The quote of the day in Overview.
-  options: { "productivity.quotes": false },
+  // The quote of the day in Overview, and Pomelo's wheel: Pomelo is offered only while its option is kept (pomeloOffered), so its
+  // settings, its licence and its engine's download go with it.
+  options: { "productivity.quotes": false, "pomelo.wheel": false },
   // The crypto widget stays, with its coin and its stock, without the portfolio's total.
   variants: { crypto: ["portfolio"] },
 };
