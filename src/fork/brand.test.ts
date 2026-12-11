@@ -1,7 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { BRAND, NOTIFY, rebrand } from "./brand.ts";
+import { readFileSync } from "node:fs";
+import { BRAND, MARK, NOTIFY, rebrand } from "./brand.ts";
+
+test("the mark is the logo's H, symmetric, within the square crest's views crop", () => {
+  for (const [x, y, w, h] of MARK) {
+    assert.ok(x >= 160 && y >= 160 && x + w <= 864 && y + h <= 864, `${x},${y}`);
+    assert.ok(MARK.some(([x2, y2, w2, h2]) => x2 === 1024 - x - w && y2 === y && w2 === w && h2 === h), `${x},${y} mirrored`);
+  }
+  const logo = readFileSync(new URL("../../assets/logo/holmlet-mark-mono.svg", import.meta.url), "utf8");
+  const rects = [...logo.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"(?: rx="(\d+)")?/g)].map((m) => [+m[1], +m[2], +m[3], +m[4], +(m[5] ?? 0)]);
+  assert.deepEqual(rects, MARK.map((r) => [...r]));
+});
 
 test("the app's name replaces Crest as a word, in every script", () => {
   assert.equal(rebrand("Crest aus- und einblenden"), `${BRAND} aus- und einblenden`);

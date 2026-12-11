@@ -1,22 +1,12 @@
-/** Crest's mark in one colour (assets/logo/crest-mark-mono.svg): nine rounded squares forming a C, in the text colour. */
+import { MARK } from "../fork/brand";
+
+/** The app's mark in one colour (MARK, src/fork/brand.ts), in the text colour. */
 export function CrestMark({ size, className, viewBox = "0 0 1024 1024" }: { size: number; className?: string; viewBox?: string }) {
   return (
     <svg width={size} height={size} viewBox={viewBox} className={className} aria-hidden fill="currentColor">
-      {CELLS.map(([x, y]) => (
-        <rect key={`${x},${y}`} x={x} y={y} width="120" height="120" rx="28.8" />
+      {MARK.map(([x, y, width, height, rx]) => (
+        <rect key={`${x},${y}`} x={x} y={y} width={width} height={height} rx={rx} />
       ))}
     </svg>
   );
 }
-
-const CELLS = [
-  [379, 160],
-  [525, 160],
-  [671, 160],
-  [233, 306],
-  [233, 452],
-  [233, 598],
-  [379, 744],
-  [525, 744],
-  [671, 744],
-] as const;
