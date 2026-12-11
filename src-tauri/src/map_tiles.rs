@@ -10,7 +10,7 @@ use base64::Engine;
 
 use crate::net_error;
 
-const USER_AGENT: &str = concat!("Crest/", env!("CARGO_PKG_VERSION"), " (+https://github.com/andrealo20/crest)");
+const USER_AGENT: &str = concat!("Holmlet/", env!("CARGO_PKG_VERSION"), " (+https://github.com/devohmycode/holmlet)");
 /// Tiles change slowly; OpenStreetMap asks apps to keep them at least this long.
 const KEEP: Duration = Duration::from_secs(24 * 3600);
 /// A map is 16 tiles at most (rain.ts `mapTiles`): room for a few places.
@@ -74,6 +74,6 @@ mod tests {
 
     #[test]
     fn the_user_agent_names_crest_and_its_version() {
-        assert!(USER_AGENT.starts_with("Crest/") && USER_AGENT.contains("github.com/andrealo20/crest"));
+        assert!(USER_AGENT.starts_with("Holmlet/") && USER_AGENT.contains("github.com/devohmycode/holmlet"));
     }
 }

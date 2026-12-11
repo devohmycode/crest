@@ -35,7 +35,7 @@ pub async fn daily_count() -> bool {
     if cfg!(debug_assertions) {
         return false;
     }
-    let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent("Crest").build() else { return false };
+    let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent("Holmlet").build() else { return false };
     client.post(URL).json(&body()).send().await.is_ok_and(|r| r.status() == reqwest::StatusCode::NO_CONTENT)
 }
 

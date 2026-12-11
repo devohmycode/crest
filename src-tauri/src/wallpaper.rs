@@ -200,7 +200,7 @@ fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(600))
-        .user_agent("Crest")
+        .user_agent("Holmlet")
         .build()
         .map_err(|_| "unavailable".to_string())
 }

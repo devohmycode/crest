@@ -7,6 +7,7 @@ import { noticeSounds } from "../../lib/sound";
 import { minutes, ruleFor, type NoticeRule, type NoticeSettings, type NoticeSoundSetting } from "./rules";
 import { pickSoundFile, playNoticeSound, refreshStatus, requestAccess, requestFailed, setAppRule, setNoticesEnabled, soundFileError, sourceStatus } from "./store";
 import { isLinux } from "../../platform/native";
+import { NOTIFY } from "../../fork/brand";
 
 const modeText: Record<string, string> = {
   "event-log": "Aktiv · liest jede neue Mitteilung, sobald Windows sie meldet",
@@ -135,13 +136,13 @@ export function NoticesSettings() {
               </Row>
             )}
             {/* crest-notify is Windows' only. */}
-            {!isLinux && <Row icon="code" label="crest-notify" hint={
+            {!isLinux && <Row icon="code" label={NOTIFY} hint={
                 !n.cli ? t("Für Skripte und Agent-Hooks")
                 : status.pipe ? t("Bereit · für Skripte und Agent-Hooks")
                 : status.pipeFailed ? t("Kanal konnte nicht geöffnet werden · belegt ein anderes Programm den Namen?")
                 : t("Startet …")
               }>
-              <Switch label="crest-notify" checked={n.cli} onChange={(cli) => patch(() => ({ cli }))} />
+              <Switch label={NOTIFY} checked={n.cli} onChange={(cli) => patch(() => ({ cli }))} />
             </Row>}
             <Row icon="content_copy" label={t("Kopier-Knopf für Einmalcodes")} hint={t("Erscheint, wenn eine Mitteilung einen Code enthält. Die Kopie bleibt aus dem Verlauf der Zwischenablage und wird nach 30 s geleert.")}>
               <Switch label={t("Kopier-Knopf für Einmalcodes")} checked={n.copyCodes} onChange={(copyCodes) => patch(() => ({ copyCodes }))} />

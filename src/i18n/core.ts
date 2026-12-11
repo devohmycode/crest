@@ -3,6 +3,7 @@
  * the languages, which one the system asks for, the Intl locale, the lookup with its
  * fallbacks and the patterns for Rust's German error texts.
  */
+import { rebrand } from "../fork/brand.ts";
 
 /** The interface languages, in the order the setting lists them. */
 export const LANGUAGES = ["en", "zh-CN", "zh-TW", "es", "hi", "ar", "fr", "pt-BR", "ru", "ja", "de", "it"] as const;
@@ -75,7 +76,7 @@ export function localeFor(lang: Language, systemTag: string | undefined): string
 
 /** One entry: the language's text, else the fallback's (English), else the German id. Empty entries count as missing. */
 export function translate(id: string, vars: Record<string, string | number> | undefined, dict: Dict, fallback: Dict | null): string {
-  const s = dict[id] || fallback?.[id] || id;
+  const s = rebrand(dict[id] || fallback?.[id] || id);
   // One pass, so a value that contains "{x}" is never replaced again.
   return vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s;
 }

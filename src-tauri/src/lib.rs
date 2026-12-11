@@ -1493,7 +1493,7 @@ fn build_tray(app: &App) -> tauri::Result<()> {
     shell::set_tray_open(app, open.clone());
     let settings = MenuItem::with_id(app, "settings", "Settings …", true, None::<&str>)?;
     let autostart = CheckMenuItem::with_id(app, "autostart", "Start with Windows", true, enabled, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Crest", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Holmlet", true, None::<&str>)?;
     *app.state::<TrayItems>().0.lock().unwrap() =
         Some(Tray { settings: settings.clone(), autostart: autostart.clone(), quit: quit.clone() });
     let menu = Menu::with_items(
@@ -1504,7 +1504,7 @@ fn build_tray(app: &App) -> tauri::Result<()> {
     let autostart_item = autostart.clone();
     TrayIconBuilder::new()
         .icon(app.default_window_icon().unwrap().clone())
-        .tooltip("Crest")
+        .tooltip("Holmlet")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { livePosition, media, type NowPlaying } from "../../platform/media";
 import { isNative } from "../../platform/native";
+import { BRAND, REPO } from "../../fork/brand";
 import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
 import { settings } from "../../settings/store";
@@ -23,7 +24,7 @@ import { hasPair, offlineStatus, translateOffline } from "./offlineEngine";
 
 const API = "https://lrclib.net/api";
 /** LRCLIB asks clients to name themselves; browsers may not set User-Agent. */
-const CLIENT = "Crest (https://github.com/andrealo20/crest)";
+const CLIENT = `${BRAND} (${REPO})`;
 
 const cache = createLyricsCache(
   (() => {

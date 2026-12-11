@@ -112,7 +112,7 @@ pub fn plugins_list(app: AppHandle) -> Vec<Manifest> {
 /// Shows the system's folder or .zip picker over the notch; the chosen path, None when cancelled.
 #[tauri::command]
 pub async fn plugins_pick(zip: bool, window: WebviewWindow) -> Option<String> {
-    let what = if zip { Pick::File { name: "Crest plugin", exts: &["zip"], dir: None } } else { Pick::Folder };
+    let what = if zip { Pick::File { name: "Holmlet plugin", exts: &["zip"], dir: None } } else { Pick::Folder };
     crate::picker::pick(what, &window).await
 }
 
@@ -295,7 +295,7 @@ pub async fn plugins_fetch(id: String, request: FetchRequest, app: AppHandle) ->
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
-        .user_agent("Crest-Plugin")
+        .user_agent("Holmlet-Plugin")
         .build()
         .map_err(|_| "failed")?;
     let mut builder = client.request(method, url);

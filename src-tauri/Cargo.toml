@@ -3,7 +3,7 @@ name = "crest"
 version = "1.4.4"
 edition = "2021"
 license = "GPL-3.0-only"
-# src/bin/crest-notify.rs is a second binary; `cargo run` and the app mean this one.
+# src/bin/holmlet-notify.rs is a second binary; `cargo run` and the app mean this one.
 default-run = "crest"
 
 [lib]

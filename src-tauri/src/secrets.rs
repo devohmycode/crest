@@ -19,7 +19,7 @@ use windows::Win32::Security::Credentials::{
 /// Allowed names, so the frontend can't create arbitrary entries.
 const ALLOWED: &[&str] = &["t212.key", "t212.secret", "ai.anthropic", "ai.openai", "ai.openrouter", "ai.gemini", "ai.custom", "discord.secret", "discord.token", "usage.deepseek", "usage.zai", "usage.claude-web", "github.token", "stripe.key", "cloudflare.token", "kraken.key", "kraken.secret", "coinbase.key", "coinbase.secret", "binance.key", "binance.secret", "bitpanda.key", "etoro.key", "etoro.user", "ibkr.token", "ibkr.query"];
 
-const PREFIX: &str = "Crest/";
+const PREFIX: &str = "Holmlet/";
 /// Shared with L4-Notchbar, only ever read (and only by `migrate_legacy`).
 const LEGACY_PREFIX: &str = "Notch/";
 /// In the app data folder: the one-time copy from the legacy prefix has run.
@@ -77,7 +77,7 @@ fn delete_target(target: &str) {
 }
 
 #[cfg(target_os = "macos")]
-const SERVICE: &str = "Crest";
+const SERVICE: &str = "Holmlet";
 
 #[cfg(target_os = "macos")]
 fn read_target(target: &str) -> Option<String> {
@@ -168,8 +168,8 @@ mod tests {
 
     #[test]
     fn targets_use_the_crest_prefix() {
-        assert_eq!(target_name("ai.openai").unwrap(), "Crest/ai.openai");
-        assert_eq!(target_name("discord.token").unwrap(), "Crest/discord.token");
+        assert_eq!(target_name("ai.openai").unwrap(), "Holmlet/ai.openai");
+        assert_eq!(target_name("discord.token").unwrap(), "Holmlet/discord.token");
     }
 
     #[test]
@@ -182,7 +182,7 @@ mod tests {
         assert!(target_name("ai.other").is_err());
         assert!(legacy_target_name("Notch/ai.openai").is_err());
         assert!(target_name("").is_err());
-        assert_eq!(target_name("calendar.k3x9a").unwrap(), "Crest/calendar.k3x9a");
+        assert_eq!(target_name("calendar.k3x9a").unwrap(), "Holmlet/calendar.k3x9a");
         assert!(target_name("calendar.").is_err());
         assert!(target_name("calendar.A/b").is_err());
     }

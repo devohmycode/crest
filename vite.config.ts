@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => ({
       name: "demo-html",
       apply: () => mode === "demo",
       transformIndexHtml: (html: string) =>
-        html.replace('lang="de"', 'lang="en"').replace("<title>Crest</title>", '<title>Crest demo</title>\n    <meta name="robots" content="noindex" />'),
+        html.replace('lang="de"', 'lang="en"').replace("<title>Holmlet</title>", '<title>Holmlet demo</title>\n    <meta name="robots" content="noindex" />'),
     },
     // The Store package leaves out the wallpapers of unknown source, the numeric names (scripts/store-package.ps1 sets CREST_STORE):
     // their thumbnails load as nothing, so none is bundled, and the gallery shows only the pictures it has (thumbs.ts).

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { ArrowCounterClockwise, WarningCircle } from "../../ui/iconset";
 import { Button, Group, Row, Segmented, Select, Slider, StyleCards, Switch, TextField } from "../../ui/controls";
 import type { RowSymbol } from "../../ui/materialNames";
+import { BRAND } from "../../fork/brand";
 import { formatTime } from "../../lib/format";
 import { noWinApis } from "../../platform/native";
 import { windowKind } from "../../lib/windowKind";
@@ -117,7 +118,7 @@ function StyleChoice() {
           value={chosen}
           onChange={(design) => updateSettings((cur) => ({ themes: { ...cur.themes, design } }))}
           options={[
-            { value: "crest", label: "Crest", hint: t("Das gewohnte Aussehen"), preview: <CrestThumb file={file} /> },
+            { value: "crest", label: BRAND, hint: t("Das gewohnte Aussehen"), preview: <CrestThumb file={file} /> },
             { value: "material", label: "Material", hint: t("Farben aus dem Theme, weiche Formen"), preview: <MaterialThumb file={file} /> },
           ]}
         />

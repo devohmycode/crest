@@ -111,7 +111,7 @@ function New-StorePackage([string]$PackageArch) {
     $stage = Join-Path $target "store-staging-$PackageArch"
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse }
     New-Item -ItemType Directory -Path $stage | Out-Null
-    foreach ($exe in 'crest.exe', 'crest-notify.exe') { Copy-Item -LiteralPath (Join-Path $target "$rustTarget\release\$exe") -Destination $stage }
+    foreach ($exe in 'crest.exe', 'holmlet-notify.exe') { Copy-Item -LiteralPath (Join-Path $target "$rustTarget\release\$exe") -Destination $stage }
     # Where the Store build looks for it (resource_dir, the folder of crest.exe). ExtractToDirectory refuses entries outside it.
     $engineDir = Join-Path $stage "pomelo-engine\$engineVersion"
     [IO.Compression.ZipFile]::ExtractToDirectory($EngineArchive, $engineDir)

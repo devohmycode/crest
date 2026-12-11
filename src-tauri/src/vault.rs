@@ -718,7 +718,7 @@ mod hello {
     use windows::Security::Cryptography::CryptographicBuffer;
     use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 
-    const NAME: &str = "Crest Vault";
+    const NAME: &str = "Holmlet Vault";
 
     fn init() {
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };

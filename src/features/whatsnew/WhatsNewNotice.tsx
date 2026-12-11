@@ -2,6 +2,7 @@ import { ArrowCircleUp, Gift, X } from "../../ui/iconset";
 import { openOn } from "../../notch/nav";
 import { NOTICE_BUTTON as BUTTON, NoticeButton } from "../../notch/row/NoticeButton";
 import { noticeCard } from "../../notch/row/NoticeCard";
+import { BRAND } from "../../fork/brand";
 import { t } from "../../i18n";
 import type { WhatsNew } from "./model";
 import { dismissWhatsNew, opened } from "./store";
@@ -19,7 +20,7 @@ export function whatsNewNotice(news: NonNullable<WhatsNew>, max: number) {
       key: `whatsnew:${news.kind}:${news.version}`,
       icon: <Icon size={16} weight="fill" />,
       hue: "violet",
-      title: `Crest ${news.version}`,
+      title: `${BRAND} ${news.version}`,
       text: available ? t("Update verfügbar") : t("Neuerungen"),
       onOpen: open,
       hoverOpen: open,

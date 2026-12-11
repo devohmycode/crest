@@ -35,7 +35,7 @@ const CANCELED: u32 = 3054;
 /// Toasts were cleared (by the user in the notification centre, or by their app); the entry does not say which.
 const CLEARED: u32 = 3055;
 /// Notifications Crest itself might raise (the identifier in tauri.conf.json).
-pub(crate) const OWN_APP: &str = "io.github.andrealo20.crest";
+pub(crate) const OWN_APP: &str = "io.github.devohmycode.holmlet";
 const ICON_PX: f32 = 48.0;
 
 pub struct NoticesState {
@@ -1079,13 +1079,13 @@ async fn serve(mut pipe: NamedPipeServer, session: u32, limiter: Arc<Mutex<RateL
         Err(why) => Reply::new("rejected", Some(why)),
         Ok(_) if !limiter.lock().unwrap().allow(now_ms()) => Reply::new("limited", None),
         Ok(notify_wire::Request { part: Some(p), source, .. }) => {
-            let source = source.unwrap_or_else(|| "crest-notify".into());
+            let source = source.unwrap_or_else(|| "holmlet-notify".into());
             emit(Delivery::Part(PartIn { id: p.id, source, text: p.text, icon: p.icon, progress: p.progress, open: p.open, ttl: p.ttl, clear: p.clear }));
             Reply::new("accepted", None)
         }
         Ok(r) if r.ask.is_some() => wait_for_answer(&mut pipe, r, &asks, &emit).await,
         Ok(r) => {
-            let name = r.source.clone().unwrap_or_else(|| "crest-notify".into());
+            let name = r.source.clone().unwrap_or_else(|| "holmlet-notify".into());
             let notice = NoticeIn {
                 source: "cli",
                 app_id: format!("cli:{}", name.to_lowercase()),
@@ -1118,7 +1118,7 @@ async fn wait_for_answer(pipe: &mut NamedPipeServer, r: notify_wire::Request, as
     let ask = r.ask.expect("an ask");
     let added = asks.lock().unwrap().add(ask.options.clone());
     let Some((id, answered)) = added else { return Reply::new("limited", Some("too-many-asks")) };
-    let name = r.source.unwrap_or_else(|| "crest-notify".into());
+    let name = r.source.unwrap_or_else(|| "holmlet-notify".into());
     emit(Delivery::Ask(AskIn {
         id,
         app_id: format!("cli:{}", name.to_lowercase()),

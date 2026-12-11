@@ -24,7 +24,7 @@ use serde::Serialize;
 use tauri::{App, AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_updater::UpdaterExt;
 
-pub const MARKER: &str = "Crest.portable";
+pub const MARKER: &str = "Holmlet.portable";
 pub const DATA: &str = "data";
 /// The latest.json platform key of the portable zip for this build's architecture (release.yml). An x64 copy running
 /// emulated on an ARM PC stays on the x64 zip.
@@ -32,7 +32,7 @@ const TARGET: &str = if cfg!(target_arch = "aarch64") { "windows-aarch64-portabl
 const DOWNLOAD_PAGE: &str = "https://github.com/andrealo20/crest/releases/latest";
 const AFTER_UPDATE: &str = "--after-update";
 /// The command-line tool shipped next to Crest.exe (src/bin/crest-notify.rs), updated with it.
-pub const NOTIFY_EXE: &str = "crest-notify.exe";
+pub const NOTIFY_EXE: &str = "holmlet-notify.exe";
 
 static EXE: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -330,7 +330,7 @@ mod tests {
             let options = zip::write::SimpleFileOptions::default();
             zip.start_file("Crest/README-portable.txt", options).unwrap();
             std::io::Write::write_all(&mut zip, b"note").unwrap();
-            zip.start_file("Crest/crest-notify.exe", options).unwrap();
+            zip.start_file("Crest/holmlet-notify.exe", options).unwrap();
             std::io::Write::write_all(&mut zip, b"notify").unwrap();
             zip.start_file("Crest/Crest.exe", options).unwrap();
             std::io::Write::write_all(&mut zip, b"binary").unwrap();

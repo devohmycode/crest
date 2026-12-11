@@ -14,7 +14,7 @@ use secret_service::EncryptionType;
 const NONE: &str = "no secret store (GNOME Keyring, KWallet or KeePassXC) is running to keep the key in";
 
 fn attributes(target: &str) -> HashMap<&str, &str> {
-    HashMap::from([("application", "crest"), ("target", target)])
+    HashMap::from([("application", "holmlet"), ("target", target)])
 }
 
 fn connect() -> Result<SecretService<'static>, String> {
@@ -53,7 +53,7 @@ pub fn write(target: &str, value: &str) -> Result<(), String> {
     let collection = service.get_default_collection().map_err(|e| e.to_string())?;
     collection.unlock().map_err(|e| e.to_string())?;
     // `replace`: saving a key again updates it instead of adding another.
-    collection.create_item(&format!("Crest {target}"), attributes(target), value.as_bytes(), true, "text/plain").map(|_| ()).map_err(|e| e.to_string())
+    collection.create_item(&format!("Holmlet {target}"), attributes(target), value.as_bytes(), true, "text/plain").map(|_| ()).map_err(|e| e.to_string())
 }
 
 pub fn delete(target: &str) {
