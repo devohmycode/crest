@@ -131,6 +131,7 @@ pub fn audio_levels(enabled: bool, state: State<'_, AudioState>) {
 pub fn spawn(app: AppHandle, state: &AudioState) {
     let enabled = state.enabled.clone();
     let handle = thread::spawn(move || {
+        crate::fork::meter::task("audio");
         // Process loopback is created, read and dropped on this thread (MTA; cpal accepts it).
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         let samples: Arc<Mutex<VecDeque<f32>>> = Arc::new(Mutex::new(VecDeque::with_capacity(FFT_SIZE * 2)));

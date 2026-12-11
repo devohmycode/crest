@@ -282,6 +282,7 @@ pub fn spawn(app: AppHandle) {
 }
 
 fn run(app: AppHandle) {
+    crate::fork::meter::task("system-events");
     unsafe {
         if let Err(e) = CoInitializeEx(None, COINIT_MULTITHREADED).ok() {
             eprintln!("sysevents: COM init failed: {e}");
@@ -1202,6 +1203,7 @@ fn watch_locks(app: &AppHandle, on: bool) {
     }
     let app = app.clone();
     thread::spawn(move || {
+        crate::fork::meter::task("system-events.locks");
         let (mut last, mut insert) = (None, None);
         while LOCKS_RUN.load(Ordering::SeqCst) == run {
             if crate::standby::asleep() {
@@ -1266,6 +1268,7 @@ fn watch_focus(app: &AppHandle, on: bool) {
     }
     let app = app.clone();
     thread::spawn(move || {
+        crate::fork::meter::task("system-events.focus");
         // The focus session is WinRT.
         let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         let manager = crate::controls::sessions();
@@ -1303,6 +1306,7 @@ pub(crate) const RADIO_STATE: PCWSTR = w!(r"SYSTEM\CurrentControlSet\Control\Rad
 /// state at start is the baseline.
 fn watch_airplane(app: AppHandle) {
     thread::spawn(move || unsafe {
+        crate::fork::meter::task("system-events.airplane");
         let mut key = HKEY::default();
         if let Err(e) = RegOpenKeyExW(HKEY_LOCAL_MACHINE, RADIO_STATE, None, KEY_NOTIFY | KEY_QUERY_VALUE, &mut key).ok() {
             return eprintln!("sysevents: airplane mode key failed: {e}");

@@ -117,6 +117,7 @@ pub(crate) fn with_own(monitor: RECT, work: RECT) -> RECT {
 }
 
 unsafe fn run() {
+    crate::fork::meter::task("notch-strip");
     unsafe {
         TASKBAR_CREATED.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::SeqCst);
         let Ok(instance) = GetModuleHandleW(None) else { return };

@@ -319,6 +319,7 @@ pub(crate) fn unwatch() {
 
 /// The watch thread: the key, watched until the stop event is set, and opened again `RETRY_MS` after it could not be.
 fn run(app: &AppHandle, stop: HANDLE) {
+    crate::fork::meter::task("taskbar.pins");
     loop {
         let mut key = HKEY::default();
         if unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, TASKBAND, Some(0), KEY_NOTIFY, &mut key) } == ERROR_SUCCESS {

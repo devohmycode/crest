@@ -135,6 +135,7 @@ struct Mirror {
 }
 
 fn run(app: AppHandle, rx: Receiver<()>) {
+    crate::fork::meter::task("mirror");
     let mut mirrors: Vec<Mirror> = Vec::new();
     let mut dwell = Dwell::default();
     let mut over: Option<String> = None;

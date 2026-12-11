@@ -184,6 +184,7 @@ const LYRICS_RESYNC: Duration = Duration::from_secs(5);
 
 pub fn spawn(app: AppHandle) {
     thread::spawn(move || {
+        crate::fork::meter::task("media");
         let mut last: Option<NowPlaying> = None;
         let mut last_sent_at = SystemTime::now();
         let mut artwork = Artwork { key: String::new(), since: Instant::now(), data: None, tries: 0, changed_at: None };

@@ -78,6 +78,7 @@ pub fn spawn(app: AppHandle) {
 }
 
 fn run(app: AppHandle) {
+    crate::fork::meter::task("brightness");
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }

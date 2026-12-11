@@ -33,6 +33,7 @@ mod downloads;
 mod drop;
 #[cfg(windows)]
 mod file_search;
+mod fork;
 #[cfg(windows)]
 mod fps;
 mod github;
@@ -1036,7 +1037,7 @@ pub fn run() {
                     invoke.resolver.reject("not-allowed");
                     return true;
                 }
-                commands(invoke)
+                fork::meter::command(invoke, commands)
             }
         })
         // Tauri quits only once its last window is gone: a notch closed beside the bar or the settings left Crest running without it.
