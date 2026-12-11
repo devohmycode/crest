@@ -153,9 +153,9 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE3QUQzMUQ4OTQ5Mzc0OUYKUldTZmRKT1UyREd0RnpOUWNRazhwU29UbThjYi9aa2lNaVZQUWF1aHZkYUhGNXRVQ1V1YVhMcDcK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZBMDA3RjVEODE0N0UzNEUKUldSTzQwZUJYWDhBK3NHMDhLRlBXYWMyakJqWE1udEE2aCtxdTBJSEJvUTZBdUxEV0tscW9qcDgK",
       "endpoints": [
-        "https://github.com/andrealo20/crest/releases/latest/download/latest.json"
+        "https://github.com/devohmycode/holmlet/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

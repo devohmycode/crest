@@ -63,6 +63,7 @@ export const secrets = {
 
 // Kept here for code that imports it from services (the portfolio bridge owns it).
 import { localDate } from "./portfolio";
+import { RAW, REPO } from "../fork/infrastructure";
 export { localDate };
 export function utcDate(d: Date = new Date()): string {
   return d.toISOString().slice(0, 10);
@@ -351,7 +352,7 @@ export function webSearchBrowser(query: string, fallback: string): Promise<void>
 /** GitHub's bug report form, with Crest's version filled in (src-tauri lib.rs). */
 export function openBugReport() {
   if (isNative) void invoke("open_bug_report");
-  else window.open("https://github.com/andrealo20/crest/issues/new?template=bug_report.yml", "_blank", "noopener");
+  else window.open(`${REPO}/issues/new?template=bug_report.yml`, "_blank", "noopener");
 }
 
 /** Crest's rating page in the Microsoft Store app (Store build only). */
@@ -490,7 +491,7 @@ export async function fetchChangelog(version: string): Promise<ChangelogEntry[] 
     return [{ version, date: new Date().toISOString().slice(0, 10), items }, ...bundledChangelog];
   }
   try {
-    const r = await fetch(`https://raw.githubusercontent.com/andrealo20/crest/v${version}/src/changelog.json`, {
+    const r = await fetch(`${RAW}/v${version}/src/changelog.json`, {
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? ((await r.json()) as ChangelogEntry[]) : null;

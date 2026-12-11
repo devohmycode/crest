@@ -126,6 +126,7 @@ import { WidgetsPage } from "../taskbar/WidgetsPage";
 import { PomeloMain, PomeloSchemaPage } from "../pomelo/PomeloSettings";
 import { loadSchema, pomeloOffered, schema } from "../pomelo/store";
 import { engine, loadEngine } from "../files/store";
+import { INSTALL_COUNT } from "../../fork/infrastructure";
 
 type PageId =
   | "general"
@@ -926,6 +927,7 @@ function Updates() {
 /** The anonymous daily count (src/lib/dailyCount.ts), here and in the first-run setup; the hint says all that goes out. */
 export function CountRow() {
   const on = settings.use().updates.count;
+  if (!INSTALL_COUNT) return null;
   return (
     <Row
       icon="monitoring"

@@ -4,7 +4,8 @@
 
 use std::time::Duration;
 
-const URL: &str = "https://crestisland.app/api/ping";
+// The fork has no count server: an empty address means the count never sends.
+const URL: &str = "";
 
 /// "1.3.3" from "1.3.3-beta.1": the Worker takes plain versions only.
 fn version() -> &'static str {
@@ -32,7 +33,7 @@ fn body() -> serde_json::Value {
 /// hourly check. A debug build never sends.
 #[tauri::command]
 pub async fn daily_count() -> bool {
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) || URL.is_empty() {
         return false;
     }
     let Ok(client) = reqwest::Client::builder().timeout(Duration::from_secs(15)).user_agent("Holmlet").build() else { return false };
