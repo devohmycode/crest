@@ -7,9 +7,15 @@ export const BRAND = "Holmlet";
 /** The fork's repository, for the names sent to online services. */
 export const REPO = "https://github.com/devohmycode/holmlet";
 
-const CREST = /\bCrest\b/g;
+/** The command line tool that sends notices to the notch (src-tauri/src/bin/holmlet-notify.rs). */
+export const NOTIFY = "holmlet-notify";
 
-/** A text written for crest, with the app's name in place of "Crest" ("crestisland.app" and "crest" are left alone). */
+const CREST = /\bCrest\b|\bcrest-notify\b/g;
+
+/**
+ * A text written for crest, with the app's name in place of "Crest" and its tool's in place of "crest-notify" ("crestisland.app",
+ * "crest-plugin.json" and "crest" are left alone).
+ */
 export function rebrand(text: string): string {
-  return text.includes("Crest") ? text.replace(CREST, BRAND) : text;
+  return text.includes("Crest") || text.includes("crest-notify") ? text.replace(CREST, (name) => (name === "Crest" ? BRAND : NOTIFY)) : text;
 }
