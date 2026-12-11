@@ -21,7 +21,8 @@ export interface LeftOut {
 export const OFF: LeftOut = {
   // The teleprompter, the portfolio (its id is trading) and LeetCode; the timer still reads the teleprompter's clock format.
   tools: ["teleprompter", "trading", "leetcode"],
-  parts: ["leetcode"],
+  // LeetCode's, and the bar's Revenue (Stripe) and Cloudflare widgets.
+  parts: ["leetcode", "revenue", "cloudflare"],
   // The quote of the day in Overview.
   options: { "productivity.quotes": false },
   // The crypto widget stays, with its coin and its stock, without the portfolio's total.

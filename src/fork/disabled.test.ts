@@ -9,9 +9,9 @@ import { PRESETS, applyPreset, matchPreset } from "../features/setup/presets.ts"
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 // What Holmlet leaves out, plus a sample, so the test checks the way it leaves whatever the list holds: a tool of a preset (convert),
-// one that is not (colour), a part of the presets and the row (equalizer), a widget of the bar alone (revenue), a version of a widget (title's disc).
+// one that is not (colour), a part of the presets and the row (equalizer), a widget of the bar alone (keepawake), a version of a widget (title's disc).
 const tools = [...OFF.tools, "colour", "convert"];
-const parts = [...OFF.parts, "equalizer", "revenue"];
+const parts = [...OFF.parts, "equalizer", "keepawake"];
 const variants = { ...OFF.variants, title: ["disc"] };
 leaveOut({ tools, parts, options: {}, variants });
 
@@ -93,6 +93,9 @@ test("the settings sections crest shows without the tool's tab stay guarded", ()
   const view = read("../features/settings/SettingsView.tsx");
   for (const [tool, section] of [["trading", "TradingSettings"], ["leetcode", "LeetcodeSettings"]]) {
     if (OFF.tools.includes(tool)) assert.ok(view.includes(`{findTab("${tool}") && <${section} />}`), section);
+  }
+  for (const [part, section] of [["revenue", "RevenueSettings"], ["cloudflare", "CloudflareSettings"]]) {
+    if (OFF.parts.includes(part)) assert.ok(view.includes(`PART_IDS.includes("${part}") && <${section} />}`), section);
   }
 });
 

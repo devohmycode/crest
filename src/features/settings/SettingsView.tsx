@@ -70,7 +70,7 @@ import { leetcode } from "../leetcode/store";
 import { settings, updateAsk, updateSettings, type AskProvider } from "../../settings/store";
 import { Button, Group, RoomyContext, Row, Segmented, Select, Slider, StyleCards, SubSwitch, Switch, TextField } from "../../ui/controls";
 import type { RowSymbol } from "../../ui/materialNames";
-import { BAR_ONLY, PET_IDS, PET_SIZE, type ClosedSettings, type PartId, type PetId } from "../../notch/row/parts";
+import { BAR_ONLY, PART_IDS, PET_IDS, PET_SIZE, type ClosedSettings, type PartId, type PetId } from "../../notch/row/parts";
 import { partInfo } from "../../notch/row/partInfo";
 import { PetArt } from "../../notch/pet/Nest";
 import { PET_NAMES } from "../../notch/pet/art";
@@ -821,8 +821,8 @@ function PageContent({ page }: { page: PageId }) {
           {findTab("trading") && <TradingSettings />}
           <GithubSettings />
           {/* Their widgets are the Windows bar's alone. */}
-          {!noWinApis && <RevenueSettings />}
-          {!noWinApis && <CloudflareSettings />}
+          {!noWinApis && PART_IDS.includes("revenue") && <RevenueSettings />}
+          {!noWinApis && PART_IDS.includes("cloudflare") && <CloudflareSettings />}
           {findTab("leetcode") && <LeetcodeSettings />}
           <CalendarSettings />
           <KeysNote />
