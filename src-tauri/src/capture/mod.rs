@@ -180,15 +180,15 @@ pub(crate) fn screenshots_dir() -> Option<PathBuf> {
 
 /// Where screenshots went up to 0.3.2; still listed so older ones don't vanish from Recent.
 fn old_screenshots_dir(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().picture_dir().ok()?.join("Crest").join("Screenshots"))
+    Some(app.path().picture_dir().ok()?.join("Holmlet").join("Screenshots"))
 }
 
 fn recordings_dir(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().video_dir().ok()?.join("Crest").join("Recordings"))
+    Some(app.path().video_dir().ok()?.join("Holmlet").join("Recordings"))
 }
 
 fn audio_dir(app: &AppHandle) -> Option<PathBuf> {
-    Some(app.path().audio_dir().ok()?.join("Crest").join("Recordings"))
+    Some(app.path().audio_dir().ok()?.join("Holmlet").join("Recordings"))
 }
 
 /// A free file name in `dir` (created if missing).

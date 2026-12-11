@@ -7,7 +7,7 @@
 param(
     [Parameter(Mandatory)][string]$Exe,
     [Parameter(Mandatory)][string]$Destination,
-    [string]$Notify = (Join-Path (Split-Path -Parent $Exe) 'crest-notify.exe'),
+    [string]$Notify = (Join-Path (Split-Path -Parent $Exe) 'holmlet-notify.exe'),
     [string]$Folder = 'Crest'
 )
 $ErrorActionPreference = 'Stop'

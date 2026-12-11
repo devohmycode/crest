@@ -395,7 +395,7 @@ pub async fn clipboard_paste_files(app: tauri::AppHandle) -> Result<Vec<String>,
         }
         let Ok(img) = clipboard.get_image() else { return Ok(vec![]) };
         let rgba = image::RgbaImage::from_raw(img.width as u32, img.height as u32, img.bytes.into_owned()).ok_or("Cannot read image")?;
-        let dir = pictures.join("Crest");
+        let dir = pictures.join("Holmlet");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let stamp = local_stamp();
         let mut path = dir.join(format!("Pasted {stamp}.png"));

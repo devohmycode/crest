@@ -282,7 +282,7 @@ async fn download(app: &AppHandle, progress: &Channel<Progress>) -> Result<(), S
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(15))
         .read_timeout(Duration::from_secs(60))
-        .user_agent("Crest")
+        .user_agent("Holmlet")
         .build()
         .map_err(|_| "offline")?;
     let manifest: Manifest = client

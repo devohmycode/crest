@@ -108,7 +108,7 @@ fn parse(text: &str) -> Option<Shortcut> {
 }
 
 fn label_text(text: &str, label: &str) -> String {
-    let text = if text.is_empty() { "Open Crest" } else { text };
+    let text = if text.is_empty() { "Open Holmlet" } else { text };
     if label.is_empty() { text.into() } else { format!("{text}\t{label}") }
 }
 

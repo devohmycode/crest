@@ -1,5 +1,6 @@
 // Copy diagnostics (Settings, General): a plain-text block for bug reports. Every field is a version, an enumerated
 // setting or a short error code; nothing names the user, the PC, a path, an account, a key or a place.
+import { BRAND } from "../../fork/brand.ts";
 
 export interface Diagnostics {
   version: string;
@@ -41,7 +42,7 @@ export function diagnosticsText(d: Diagnostics): string {
     return c ? [`${where} ${c}`] : [];
   });
   const lines = [
-    "Crest diagnostics",
+    `${BRAND} diagnostics`,
     `App: ${d.version} (${d.build}, ${d.arch})`,
     `OS: ${d.os ?? "unknown"}, build ${d.osBuild ?? "unknown"}, PC ${d.machine ?? "unknown"}`,
     `Monitors: ${d.scales.length} (${d.scales.map(percent).join(", ") || "none"})`,

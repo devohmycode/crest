@@ -788,7 +788,7 @@ mod tests {
     fn the_record_lives_with_portable_data_or_in_local_app_data() {
         let (p, r) = (PathBuf::from(r"C:\Crest\data"), PathBuf::from(r"C:\Users\u\AppData\Local"));
         assert_eq!(state_path(Some(p.clone()), Some(r.clone())), Some(p.join("taskbar-hidden")));
-        assert_eq!(state_path(None, Some(r.clone())), Some(r.join("io.github.andrealo20.crest").join("taskbar-hidden")));
+        assert_eq!(state_path(None, Some(r.clone())), Some(r.join("io.github.devohmycode.holmlet").join("taskbar-hidden")));
         assert_eq!(state_path(None, None), None);
     }
 

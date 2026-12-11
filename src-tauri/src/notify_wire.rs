@@ -249,7 +249,7 @@ impl RateLimiter {
 
 /// Per logon session and per user: another account's senders cannot reach this Crest, and two sessions do not collide.
 pub fn pipe_name(session: u32, sid: &str) -> String {
-    format!(r"\\.\pipe\crest-notify-{session}-{sid}")
+    format!(r"\\.\pipe\holmlet-notify-{session}-{sid}")
 }
 
 /// The current user's SID ("S-1-5-21-…") and logon session id.
@@ -442,6 +442,6 @@ mod tests {
 
     #[test]
     fn pipe() {
-        assert_eq!(pipe_name(1, "S-1-5-21-1"), r"\\.\pipe\crest-notify-1-S-1-5-21-1");
+        assert_eq!(pipe_name(1, "S-1-5-21-1"), r"\\.\pipe\holmlet-notify-1-S-1-5-21-1");
     }
 }

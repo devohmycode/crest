@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Reorder } from "motion/react";
+import { BRAND } from "../../fork/brand";
 import { AppWindow, CaretUp, DotsSixVertical, WarningCircle, WifiHigh } from "../../ui/iconset";
 import { CaretDown } from "../../ui/iconset";
 import { design } from "../../design/design";
@@ -494,7 +495,7 @@ export function TaskbarLook() {
   return (
     <Group id="settings-taskbar-look">
       <Row icon="style" label={t("Stil")} hint={t("Gilt für die ganze App; ändern unter Themen")}>
-        <Button onClick={() => nav.set({ tabId: "settings", section: "design" })}>{appDesign === "material" ? "Material" : "Crest"}</Button>
+        <Button onClick={() => nav.set({ tabId: "settings", section: "design" })}>{appDesign === "material" ? "Material" : BRAND}</Button>
       </Row>
       <Row icon="open_with" label={t("Position")} hint={t("Gilt für die Leiste auf jedem Bildschirm. Die Notch weicht dem Rand der Leiste aus. Start und die Bereiche von Windows öffnen sich weiter am Rand der Windows-Taskleiste")}>
         <Segmented<BarEdge>

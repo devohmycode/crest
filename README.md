@@ -1,3 +1,5 @@
+> **Holmlet** is a modified version of [Crest](https://github.com/andrealo20/crest) by Andrea Loroni, under the same GPL-3.0 license. Holmlet changes the app's name and identity from 11 December 2026 on; every later change is in this repository's history. The rest of this page describes Crest, on which Holmlet is based.
+
 <p align="center">
   <img src="assets/logo/crest-icon.svg" alt="Crest logo" width="112" height="112" />
 </p>
