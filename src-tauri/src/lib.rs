@@ -354,7 +354,7 @@ pub fn restore_taskbar() {
     taskbar::explorer::restore();
     taskbar::explorer::give_back_notch();
     // No Explorer restart: Crest still runs and holds the keys; Windows has them again from the next sign-in.
-    taskbar::keys::restore_value();
+    fork::keys::restore_value();
 }
 
 /// For main.rs: the uninstaller gives back the Windows banners Crest turned off (see banners.rs).
@@ -1194,7 +1194,7 @@ fn on_exit(app: &AppHandle) {
     // First, before a recording's finish can wait 5 s.
     taskbar::shutdown();
     notch_strip::shutdown();
-    taskbar::keys::on_exit(app);
+    fork::keys::apply(app, false);
     // A recording still running when Crest quits is finished, so the file is complete.
     capture::finish_on_exit(app);
     osd::set(false, false);
