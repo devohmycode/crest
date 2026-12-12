@@ -4,7 +4,10 @@ labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: Please search the open issues first, in case someone already asked for it.
+      value: |
+        Please search the open issues first, in case someone already asked for it.
+
+        Fixes come only as Crest releases, here on GitHub or in the Microsoft Store. Nobody from Crest will ever ask you to run a command, paste a script or download a file from an issue comment: if someone does, don't run it and report the comment.
   - type: textarea
     id: problem
     attributes:
