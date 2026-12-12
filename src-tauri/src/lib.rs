@@ -33,7 +33,7 @@ mod downloads;
 mod drop;
 #[cfg(windows)]
 mod file_search;
-mod fork;
+pub mod fork;
 #[cfg(windows)]
 mod fps;
 mod github;
