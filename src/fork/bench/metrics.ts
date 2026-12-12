@@ -80,12 +80,19 @@ export function appCost(before: RustReading, after: RustReading): Run {
     run[`memoryMb.${role}`] = sum.memory;
   }
   const threads = new Map(before.threads.map((t) => [t.id, t]));
-  const byTask = new Map<string, number>();
+  const byTask = new Map<string, { cpu: number; wakeups: number }>();
   for (const t of after.threads) {
     const name = t.name || "unnamed";
-    byTask.set(name, (byTask.get(name) ?? 0) + cpuOf(threads.get(t.id), t, after.cyclesPerMs));
+    const was = threads.get(t.id);
+    const sum = byTask.get(name) ?? { cpu: 0, wakeups: 0 };
+    sum.cpu += cpuOf(was, t, after.cyclesPerMs);
+    sum.wakeups += Math.max(0, t.wakeups - (was?.wakeups ?? 0));
+    byTask.set(name, sum);
   }
-  for (const [name, ms] of byTask) run[`task.${name}`] = pct(ms);
+  for (const [name, sum] of byTask) {
+    run[`task.${name}`] = pct(sum.cpu);
+    run[`task.${name}.wakeupsPerSecond`] = sum.wakeups / seconds;
+  }
   const calls = after.commands.reduce((a, c) => a + c.count, 0) - before.commands.reduce((a, c) => a + c.count, 0);
   run.commandsPerSecond = Math.max(0, calls) / seconds;
   for (const key of Object.keys(run)) run[key] = round(run[key]);

@@ -59,7 +59,7 @@ const rust = (atMs: number, appCycles: number, rendererCycles: number, cursor: n
   cores: 8,
   cyclesPerMs: 1000,
   threads: [
-    { id: 1, name: "cursor", cpuMs: 0, cycles: cursor, wakeups: 0 },
+    { id: 1, name: "cursor", cpuMs: 0, cycles: cursor, wakeups: cursor / 1000 },
     { id: 2, name: "", cpuMs: 0, cycles: 0, wakeups: 0 },
   ],
   processes: [process(1, "app", appCycles, 100, 20480), process(2, "renderer", rendererCycles, 50, 51200)],
@@ -74,6 +74,8 @@ test("the app's cost between two readings, in all, by role and by task", () => {
   assert.equal(run["cpuPercent.renderer"], 0.5);
   assert.equal(run["task.cursor"], 0.2);
   assert.equal(run["task.unnamed"], 0);
+  assert.equal(run["task.cursor.wakeupsPerSecond"], 2);
+  assert.equal(run["task.unnamed.wakeupsPerSecond"], 0);
   assert.equal(run.memoryMb, 70);
   assert.equal(run["memoryMb.renderer"], 50);
   assert.equal(run.commandsPerSecond, 2);

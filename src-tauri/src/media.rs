@@ -1,9 +1,8 @@
 //! Now Playing via GlobalSystemMediaTransportControls (GSMTC).
 //!
 //! Covers everything Windows shows in its volume flyout: Spotify, browsers
-//! (YouTube, SoundCloud …), Apple Music, VLC and so on. A thread polls the sessions
-//! and emits `media://update` when something changes.
-//! Polling instead of WinRT events: more robust when sessions switch, negligible cost.
+//! (YouTube, SoundCloud …), Apple Music, VLC and so on. A thread reads the sessions when
+//! Windows reports a change (fork/media_events.rs) and emits `media://update` when something changes.
 //!
 //! - The manager is requested once and reused (a new one per poll is a cross-process round trip),
 //!   and requested again when it stops answering (an Explorer restart).
@@ -47,6 +46,8 @@ pub struct NowPlaying {
     is_playing: bool,
     /// Seconds, already extrapolated to the time of the query.
     position: f64,
+    /// Playback speed (1 = normal), which the page extrapolates the position with.
+    rate: f64,
     /// Seconds; 0 = unknown (e.g. live streams).
     duration: f64,
     /// Does the app allow seeking? (Spotify, YouTube: yes; some players: no)
@@ -82,7 +83,7 @@ impl MediaState {
 pub fn media_get(state: State<'_, MediaState>) -> Option<NowPlaying> {
     let (mut np, at) = state.0.lock().unwrap().clone()?;
     if np.is_playing {
-        np.position += at.elapsed().map(|d| d.as_secs_f64()).unwrap_or(0.0);
+        np.position += at.elapsed().map(|d| d.as_secs_f64()).unwrap_or(0.0) * np.rate;
         if np.duration > 0.0 {
             np.position = np.position.min(np.duration);
         }
@@ -136,12 +137,14 @@ pub async fn media_control(state: State<'_, MediaState>, action: String, positio
 #[tauri::command]
 pub fn media_lyrics(on: bool, state: State<'_, MediaState>) {
     state.2.store(on, Ordering::Relaxed);
+    crate::fork::media_events::wake();
 }
 
 /// Pins the app to show (`None` = automatic). The frontend sends it at start and on change.
 #[tauri::command]
 pub fn media_pin(app_id: Option<String>, state: State<'_, MediaState>) {
     *state.1.lock().unwrap() = app_id.filter(|id| !id.is_empty());
+    crate::fork::media_events::wake();
 }
 
 #[derive(Serialize)]
@@ -191,6 +194,7 @@ pub fn spawn(app: AppHandle) {
         // Requested once and reused: a new manager per poll is a cross-process
         // round trip every 400 ms. Dropped (and requested again) on an error.
         let mut manager: Option<SessionManager> = None;
+        let mut watch = crate::fork::media_events::Watch::default();
 
         loop {
             // Screen off or suspending (standby.rs): no calls into the media service until it is back.
@@ -224,7 +228,11 @@ pub fn spawn(app: AppHandle) {
                 let _ = app.emit("media://update", &lean(&last, &current));
                 last = current;
             }
-            thread::sleep(POLL);
+            // Until Windows reports a change, or the next cover read or lyrics refresh is due.
+            let retry = last.as_ref().and(ARTWORK_RETRY_AT.get(artwork.tries)).map(|at| at.saturating_sub(artwork.since.elapsed()));
+            let lyrics = app.state::<MediaState>().2.load(Ordering::Relaxed) && last.as_ref().is_some_and(|np| np.is_playing);
+            let resync = lyrics.then(|| LYRICS_RESYNC.saturating_sub(last_sent_at.elapsed().unwrap_or_default()) + Duration::from_millis(50));
+            watch.wait(manager.as_ref(), [retry, resync]);
         }
     });
 }
@@ -321,6 +329,7 @@ fn read(session: &Session, artwork: &mut Artwork) -> windows::core::Result<NowPl
 
     let playback = session.GetPlaybackInfo()?;
     let is_playing = playback.PlaybackStatus()? == PlaybackStatus::Playing;
+    let rate = playback.PlaybackRate().and_then(|r| r.Value()).ok().filter(|r| r.is_finite() && *r > 0.0).unwrap_or(1.0);
     let controls = playback.Controls().ok();
     let can_seek = controls.as_ref().and_then(|c| c.IsPlaybackPositionEnabled().ok()).unwrap_or(false);
     let offers = |f: fn(&windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackControls) -> windows::core::Result<bool>| {
@@ -342,7 +351,7 @@ fn read(session: &Session, artwork: &mut Artwork) -> windows::core::Result<NowPl
     if is_playing {
         let elapsed = ticks_to_secs(now_filetime() - updated);
         if updated > 0 && (0.0..86_400.0).contains(&elapsed) {
-            position += elapsed;
+            position += elapsed * rate;
         }
     }
     if let Some(at) = artwork.changed_at {
@@ -359,7 +368,7 @@ fn read(session: &Session, artwork: &mut Artwork) -> windows::core::Result<NowPl
         position = position.clamp(0.0, duration);
     }
 
-    Ok(NowPlaying { title, artist, artwork: artwork.data.clone(), is_playing, position, duration, can_seek, app_id, shuffle, repeat, sources: Vec::new(), artwork_same: false })
+    Ok(NowPlaying { title, artist, artwork: artwork.data.clone(), is_playing, position, rate, duration, can_seek, app_id, shuffle, repeat, sources: Vec::new(), artwork_same: false })
 }
 
 /// The largest cover read: a stream that goes on past it gives none.
@@ -485,11 +494,12 @@ fn changed(last: &Option<NowPlaying>, current: &Option<NowPlaying>, last_sent_at
             if a.title != b.title || a.artist != b.artist || a.is_playing != b.is_playing
                 || a.artwork != b.artwork || a.duration != b.duration || a.app_id != b.app_id
                 || a.can_seek != b.can_seek || a.shuffle != b.shuffle || a.repeat != b.repeat || a.sources != b.sources
+                || a.rate != b.rate
             {
                 return true;
             }
             let elapsed = last_sent_at.elapsed().map(|d| d.as_secs_f64()).unwrap_or(0.0);
-            let expected = if a.is_playing { a.position + elapsed } else { a.position };
+            let expected = if a.is_playing { a.position + elapsed * a.rate } else { a.position };
             (expected - b.position).abs() > SEEK_THRESHOLD
         }
         _ => true,
@@ -524,6 +534,7 @@ mod tests {
             artwork: cover.map(String::from),
             is_playing: true,
             position: 1.0,
+            rate: 1.0,
             duration: 100.0,
             can_seek: true,
             app_id: "Spotify.exe".into(),
