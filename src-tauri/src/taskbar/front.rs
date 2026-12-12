@@ -1,4 +1,4 @@
-//! The window in front of each bar's monitor, read by the display poll every 400 ms (display.rs `spawn`).
+//! The window in front of each bar's monitor, read by the display poll whenever a window changes (display.rs `spawn`).
 //!
 //! Only that window counts, never one behind it: the app in front when it is on that monitor (a dialog counts as its app); none
 //! on the monitor where the pointer was when the desktop came to the front; otherwise the monitor's frontmost window that has a
@@ -173,6 +173,12 @@ fn kept(up: bool, pointer_on: bool, crest_front: bool) -> bool {
 
 /// The bars up over a full-screen app at the last poll, by label (`kept`).
 static UP_OVER_FULL: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// A bar is up over a full-screen app: only the pointer leaving it, which no window event tells, takes it down, so the display
+/// loop keeps polling meanwhile.
+pub(crate) fn kept_up() -> bool {
+    !UP_OVER_FULL.lock().unwrap_or_else(|e| e.into_inner()).is_empty()
+}
 
 /// Whether the pointer is on this bar's window.
 fn pointer_on(bar: HWND) -> bool {
@@ -388,6 +394,7 @@ pub fn taskbar_auto_hide(on: bool, active_only: bool, always: Option<bool>) {
         // Only posts to the taskbar thread, so the record's lock is fine.
         super::reserve::refresh();
     }
+    display::wake();
 }
 
 /// How many bars could not slide away with "hide when a window touches it" on (`stays_up`), for the settings' note; 0 while

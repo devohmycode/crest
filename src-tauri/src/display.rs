@@ -332,6 +332,9 @@ pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_,
     if behind {
         restack(window.app_handle());
     }
+    // New rules or another monitor: read at once.
+    #[cfg(windows)]
+    wake();
 }
 
 /// The page's own scale changed (another monitor, or Windows' Text size): with a new Text size the window and the copies on the
@@ -805,7 +808,11 @@ fn sync(app: &AppHandle) {
 /// Off the top edge the window's own edge goes on `line`, centred along that edge, and on a side edge it is as deep as long.
 pub fn place(window: &WebviewWindow, state: &DisplayState) -> tauri::Result<()> {
     let c = state.config();
-    put(window, c.monitor.as_deref(), &c, c.line, c.y)
+    let placed = put(window, c.monitor.as_deref(), &c, c.line, c.y);
+    // The rules read the notch's monitor.
+    #[cfg(windows)]
+    wake();
+    placed
 }
 
 impl DisplayState {
@@ -896,9 +903,11 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
         // What each other monitor's window was last known as: its frontmost window and the one behind it.
         let mut aside: std::collections::HashMap<isize, (Known, Known)> = Default::default();
         let _ = POLLER.set(thread::current());
+        crate::fork::display_events::start();
+        let mut sized = false;
         loop {
-            // POLL, or less when `wake` comes first.
-            thread::park_timeout(POLL);
+            // Until a window changes or `wake` comes; POLL while a reading still needs polling.
+            crate::fork::display_events::park(POLL, sized);
             // Screen off or suspending (standby.rs): the windows and monitors are not read until it is back.
             if crate::standby::asleep() {
                 continue;
@@ -912,6 +921,7 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             ruled = ruled_front(foreground, own, crate::taskbar::screens::is_bar(foreground.0 as isize), ruled);
             let monitor = unsafe { MonitorFromWindow(own, MONITOR_DEFAULTTONEAREST) };
             let fg = read_foreground(ruled, own, monitor, &mut front);
+            sized = crate::fork::display_events::sized(&rules, fg.context);
             // Looked up only where it can matter: nothing in front fills the monitor.
             let bg = (rules.background_matters() && fg.context == Context::Desktop)
                 .then(|| read_background(ruled, own, monitor, &mut behind))
