@@ -7,3 +7,4 @@ pub mod gpu;
 #[cfg(windows)]
 pub mod media_events;
 pub mod meter;
+pub mod resources;

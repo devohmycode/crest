@@ -217,6 +217,7 @@ fn proxy() -> Option<HWND> {
     let made = *PROXY.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || unsafe {
+            crate::fork::meter::task("taskbar.band");
             let Some(proxy) = window() else {
                 let _ = tx.send(0);
                 return;
