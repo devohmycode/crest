@@ -2514,5 +2514,6 @@
  "In WebView2 und der Grafikkarte enthalten, oben gemessen": "Included in WebView2 and the graphics card, measured above",
  "Notch und Grundfunktionen": "The notch and core tasks",
  "WebView2, alle Fenster": "WebView2, all windows",
- "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Measured on this PC over the last 10 seconds, while this page is open. What a feature draws in its windows counts under WebView2."
+ "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Measured on this PC over the last 10 seconds, while this page is open. What a feature draws in its windows counts under WebView2.",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "Win+1 to Win+9 and Win+0 open the bar's apps, Win+T moves to its apps and Win+B to the notification area"
 }

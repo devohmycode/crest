@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Reorder } from "motion/react";
+import { windowsKeysHint } from "../../fork/taskbar/keys";
 import { BRAND } from "../../fork/brand";
 import { AppWindow, CaretUp, DotsSixVertical, WarningCircle, WifiHigh } from "../../ui/iconset";
 import { CaretDown } from "../../ui/iconset";
@@ -184,7 +185,7 @@ export function TaskbarGeneral() {
           label={t("Windows-Tasten auf der Leiste")}
           hint={
             <>
-              {t("Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich. Beim Ein- und Ausschalten startet der Windows-Explorer neu, offene Explorer-Fenster können sich dabei schließen")}
+              {windowsKeysHint()}
               {enabled && winKeys && keysNote && (
                 <span className="mt-1 flex items-start gap-1 text-caution">
                   <WarningCircle aria-hidden size={12} weight="fill" className="mt-px shrink-0" />

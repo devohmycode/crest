@@ -2514,5 +2514,6 @@
  "In WebView2 und der Grafikkarte enthalten, oben gemessen": "WebView2 और ग्राफ़िक्स कार्ड में शामिल, ऊपर मापा गया",
  "Notch und Grundfunktionen": "नॉच और बुनियादी काम",
  "WebView2, alle Fenster": "WebView2, सभी विंडो",
- "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "इस पीसी पर पिछले 10 सेकंड में मापा गया, जब तक यह पेज खुला है। कोई सुविधा अपनी विंडो में जो बनाती है, वह WebView2 में गिना जाता है।"
+ "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "इस पीसी पर पिछले 10 सेकंड में मापा गया, जब तक यह पेज खुला है। कोई सुविधा अपनी विंडो में जो बनाती है, वह WebView2 में गिना जाता है।",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "Win+1 से Win+9 और Win+0 बार के ऐप्स खोलते हैं, Win+T उसके ऐप्स पर और Win+B सूचना क्षेत्र पर ले जाता है"
 }

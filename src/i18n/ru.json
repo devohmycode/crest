@@ -2514,5 +2514,6 @@
  "In WebView2 und der Grafikkarte enthalten, oben gemessen": "Входит в WebView2 и видеокарту, измеренные выше",
  "Notch und Grundfunktionen": "Вырез и базовые функции",
  "WebView2, alle Fenster": "WebView2, все окна",
- "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Измерено на этом ПК за последние 10 секунд, пока открыта эта страница. То, что функция рисует в своих окнах, учитывается в WebView2."
+ "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Измерено на этом ПК за последние 10 секунд, пока открыта эта страница. То, что функция рисует в своих окнах, учитывается в WebView2.",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "Win+1…Win+9 и Win+0 открывают приложения панели, Win+T переходит к её приложениям, а Win+B к области уведомлений"
 }

@@ -548,7 +548,7 @@ pub(crate) fn guard(pid: &str) -> i32 {
     give_back_notch_locked();
     drop(scan);
     // After the taskbar is back, so Explorer's restart never lands between the record's removal and the auto-hide reset.
-    super::keys::after_crest();
+    crate::fork::keys::restore_value();
     0
 }
 

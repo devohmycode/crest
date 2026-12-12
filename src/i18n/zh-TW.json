@@ -2513,5 +2513,6 @@
 "In WebView2 und der Grafikkarte enthalten, oben gemessen": "包含在 WebView2 和顯示卡中，見上方測量",
 "Notch und Grundfunktionen": "Notch 與基礎功能",
 "WebView2, alle Fenster": "WebView2，所有視窗",
-"Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "在這台電腦上測量最近 10 秒，僅在此頁面開啟時。功能在其視窗中繪製的內容計入 WebView2。"
+"Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "在這台電腦上測量最近 10 秒，僅在此頁面開啟時。功能在其視窗中繪製的內容計入 WebView2。",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "Win+1 至 Win+9 與 Win+0 可開啟工具列上的應用程式，Win+T 可跳轉至其應用程式，Win+B 可跳轉至通知區域"
 }

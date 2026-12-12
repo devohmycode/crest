@@ -360,6 +360,7 @@ fn bind(app: &AppHandle, on: bool) -> Vec<bool> {
 }
 
 /// `start`: the saved state Crest starts with, when Explorer is never restarted (#104).
+#[allow(dead_code)]
 fn apply(app: &AppHandle, on: bool, start: bool) -> &'static str {
     if !on {
         bind(app, false);
@@ -415,7 +416,7 @@ pub async fn taskbar_keys(on: bool, start: bool, app: AppHandle) -> String {
     }
     tauri::async_runtime::spawn_blocking(move || {
         let _one = APPLYING.lock().unwrap_or_else(|e| e.into_inner());
-        let status = apply(&app, on, start);
+        let status = crate::fork::keys::taskbar_keys(&app, on, start);
         set_status(&app, status);
         status.to_owned()
     })
@@ -447,6 +448,7 @@ pub(crate) fn pressed(app: &AppHandle, name: &str) {
 /// RunEvent::Exit, after taskbar::shutdown. At sign-out the value stays while Crest starts with Windows, else it goes (no
 /// restart: Explorer is ending). Otherwise the guard gives it back once Crest is gone; without a live one it goes now and Windows
 /// has the keys at the next sign-in.
+#[allow(dead_code)]
 pub(crate) fn on_exit(app: &AppHandle) {
     let keep = if shutting_down() { crate::startup::is_enabled(app) } else { explorer::guard_alive() };
     if !keep {
@@ -456,6 +458,7 @@ pub(crate) fn on_exit(app: &AppHandle) {
 
 /// In the guard, after Crest ended in any way: the value back, and Explorer restarted when that frees the keys for Windows
 /// (Crest's own hotkeys died with it).
+#[allow(dead_code)]
 pub(crate) fn after_crest() {
     if !shutting_down() && restore_value() && free(VK_1) {
         restart_explorer();
