@@ -8,6 +8,8 @@ export interface NowPlaying {
   isPlaying: boolean;
   /** Position in seconds at `updatedAt` (ms, performance.now()). */
   position: number;
+  /** Playback speed while playing, 1 = normal (also when absent). */
+  rate?: number;
   /** Seconds; 0 = unknown (live stream, some browser players). */
   duration: number;
   /** Does the source allow seeking? */
@@ -60,7 +62,7 @@ export interface MediaSource {
 /** Current playback position, extrapolated from the last state. */
 export function livePosition(np: NowPlaying, now = performance.now()): number {
   if (!np.isPlaying) return np.position;
-  const pos = np.position + (now - np.updatedAt) / 1000;
+  const pos = np.position + ((now - np.updatedAt) / 1000) * (np.rate ?? 1);
   return np.duration > 0 ? Math.min(np.duration, pos) : pos;
 }
 

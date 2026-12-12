@@ -2,4 +2,6 @@
 
 pub mod bench;
 pub mod gpu;
+#[cfg(windows)]
+pub mod media_events;
 pub mod meter;

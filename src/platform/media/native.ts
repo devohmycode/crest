@@ -12,6 +12,8 @@ interface NativeNowPlaying {
   artwork: string | null;
   isPlaying: boolean;
   position: number;
+  /** Absent from macOS and Linux: 1. */
+  rate?: number;
   duration: number;
   canSeek: boolean;
   appId: string;
@@ -23,7 +25,7 @@ interface NativeNowPlaying {
 }
 
 function livePositionOf(np: NowPlaying): number {
-  return np.isPlaying ? np.position + (performance.now() - np.updatedAt) / 1000 : np.position;
+  return np.isPlaying ? np.position + ((performance.now() - np.updatedAt) / 1000) * (np.rate ?? 1) : np.position;
 }
 
 export function createNativeMedia(): MediaSource {
@@ -110,7 +112,7 @@ export function createNativeMedia(): MediaSource {
     },
     toggle() {
       if (state) {
-        const elapsed = state.isPlaying ? (performance.now() - state.updatedAt) / 1000 : 0;
+        const elapsed = state.isPlaying ? ((performance.now() - state.updatedAt) / 1000) * (state.rate ?? 1) : 0;
         optimistic({ isPlaying: !state.isPlaying, position: state.position + elapsed });
       }
       control("toggle");
