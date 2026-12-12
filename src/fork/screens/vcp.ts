@@ -74,6 +74,19 @@ export const choiceAllowed = (value: number, offered: readonly number[] | undefi
 /** The power modes that switch the picture off: they ask first, and their way back may be the monitor's own button. */
 export const powersOff = (value: number): boolean => value >= 2;
 
+/** The choices Rust sent, made safe: only lists of whole VCP values (0..255) for the known settings, each value once. */
+export function normalizeChoices(raw: unknown): Partial<Record<ChoiceSetting, number[]>> {
+  const out: Partial<Record<ChoiceSetting, number[]>> = {};
+  if (typeof raw !== "object" || raw === null) return out;
+  for (const setting of ["color", "input", "power"] as const) {
+    const list = (raw as Record<string, unknown>)[setting];
+    if (!Array.isArray(list)) continue;
+    const clean = [...new Set(list.filter((v): v is number => Number.isInteger(v) && v >= 0 && v <= 255))];
+    if (clean.length) out[setting] = clean;
+  }
+  return out;
+}
+
 /** Labels as saved, made safe: codes as decimal strings, trimmed texts of at most 40 characters. */
 export function normalizeLabels(raw: unknown): Partial<Record<ChoiceSetting, Record<string, string>>> {
   const out: Partial<Record<ChoiceSetting, Record<string, string>>> = {};

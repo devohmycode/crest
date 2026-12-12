@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { isNative, noWinApis } from "../../platform/native";
 import type { Choices, CliRequest, Screen, ScreenChanged, ScreenConfig, ScreenContext, ScreenLevel, Setting } from "./types";
+import { normalizeChoices } from "./vcp";
 
 /** The module has a backend here: Windows in the app, or the sample monitors in the browser. */
 export const screensAvailable = !noWinApis;
@@ -93,12 +94,12 @@ export const screensApi = {
     real ? invoke<number>("screen_set", { id, setting, value: Math.round(value), confirm }) : sampleSet(id, setting, value, confirm),
   /** Reads the screen's capabilities after the user was warned; Rust keeps them on disk. */
   probe: async (id: string): Promise<Choices> => {
-    if (real) return invoke<Choices>("screen_probe", { id, confirm: true });
+    if (real) return normalizeChoices(await invoke<unknown>("screen_probe", { id, confirm: true }));
     await wait(400);
     return { ...(sample(id)?.choices ?? {}) };
   },
   /** The capabilities already read, without asking the screen. */
-  choices: (id: string): Promise<Choices> => (real ? invoke<Choices>("screen_choices", { id }) : Promise.resolve({ ...(sample(id)?.choices ?? {}) })),
+  choices: (id: string): Promise<Choices> => (real ? invoke<unknown>("screen_choices", { id }).then(normalizeChoices) : Promise.resolve({ ...(sample(id)?.choices ?? {}) })),
   confirmRotation: (id: string, keep: boolean): Promise<void> => {
     if (real) return invoke<void>("screen_confirm_rotation", { id, keep });
     return Promise.resolve();
