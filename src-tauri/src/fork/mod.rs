@@ -6,5 +6,7 @@ pub mod display_events;
 pub mod gpu;
 #[cfg(windows)]
 pub mod media_events;
+#[cfg(windows)]
+pub mod keys;
 pub mod meter;
 pub mod resources;

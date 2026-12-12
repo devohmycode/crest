@@ -2514,5 +2514,6 @@
  "In WebView2 und der Grafikkarte enthalten, oben gemessen": "مُدرج ضمن WebView2 وبطاقة الرسوميات المقيسة أعلاه",
  "Notch und Grundfunktionen": "النوتش والوظائف الأساسية",
  "WebView2, alle Fenster": "WebView2، كل النوافذ",
- "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "قيست على هذا الكمبيوتر خلال آخر 10 ثوانٍ، ما دامت هذه الصفحة مفتوحة. ما ترسمه ميزة في نوافذها يُحتسب ضمن WebView2."
+ "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "قيست على هذا الكمبيوتر خلال آخر 10 ثوانٍ، ما دامت هذه الصفحة مفتوحة. ما ترسمه ميزة في نوافذها يُحتسب ضمن WebView2.",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "يفتح Win+1 إلى Win+9 وWin+0 تطبيقات الشريط، وينتقل Win+T إلى تطبيقاته وWin+B إلى منطقة الإشعارات"
 }

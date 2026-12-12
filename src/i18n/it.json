@@ -2514,5 +2514,6 @@
  "In WebView2 und der Grafikkarte enthalten, oben gemessen": "Incluso in WebView2 e nella scheda grafica, misurati sopra",
  "Notch und Grundfunktionen": "Il notch e le funzioni di base",
  "WebView2, alle Fenster": "WebView2, tutte le finestre",
- "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Misurato su questo PC negli ultimi 10 secondi, mentre questa pagina è aperta. Ciò che una funzione disegna nelle sue finestre conta in WebView2."
+ "Gemessen auf diesem PC in den letzten 10 Sekunden, solange diese Seite offen ist. Was eine Funktion in ihren Fenstern zeichnet, zählt bei WebView2.": "Misurato su questo PC negli ultimi 10 secondi, mentre questa pagina è aperta. Ciò che una funzione disegna nelle sue finestre conta in WebView2.",
+ "Win+1 bis Win+9 und Win+0 öffnen die Apps der Leiste, Win+T springt zu ihren Apps und Win+B zum Infobereich": "Da Win+1 a Win+9 e Win+0 aprono le app della barra, Win+T passa alle sue app e Win+B all'area di notifica"
 }
