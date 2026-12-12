@@ -16,6 +16,8 @@
     "bench:build": "node scripts/bench/build.mjs",
     "bench:compare": "node scripts/bench/compare.mjs",
     "bench:micro": "node scripts/bench/micro.mjs",
+    "bench:check": "node scripts/bench/check.mjs",
+    "bench:history": "node scripts/bench/history.mjs",
     "tauri": "tauri",
     "site:dev": "vite --config site/vite.config.ts",
     "site:build": "vite build --config site/vite.config.ts && vite build --mode demo --base ./ --outDir dist-site/demo",

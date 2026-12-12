@@ -1137,7 +1137,7 @@ pub fn run() {
             build_tray(app)?;
             Ok(())
         })
-        .build(tauri::generate_context!())
+        .build(fork::gpu::economical(tauri::generate_context!()))
         .expect("failed to start Crest")
         .run(|app, event| {
             // tao turns WM_ENDSESSION(TRUE) into RunEvent::Exit, so this also runs at sign-out, Store updates and the installer's

@@ -80,6 +80,8 @@ pub struct Reading {
     threads: Vec<ThreadReading>,
     processes: Vec<ProcessReading>,
     commands: Vec<CommandReading>,
+    /// The graphics processors, the economical one first (fork/gpu.rs), as `name` and the LUID's "high,low".
+    gpus: Vec<(String, String)>,
 }
 
 // Filled on Windows only.
@@ -147,7 +149,9 @@ pub fn read() -> Reading {
     let ((threads, processes), cycles_per_ms) = (windows_side::threads_and_processes(), windows_side::cycles_per_ms());
     #[cfg(not(windows))]
     let (threads, processes, cycles_per_ms) = (Vec::new(), Vec::new(), 0.0);
-    Reading { at_ms, cores: std::thread::available_parallelism().map_or(1, |n| n.get()), cycles_per_ms, threads, processes, commands }
+    static GPUS: OnceLock<Vec<(String, String)>> = OnceLock::new();
+    let gpus = GPUS.get_or_init(|| crate::fork::gpu::adapters().into_iter().map(|a| (a.name, format!("{},{}", a.luid.0, a.luid.1))).collect()).clone();
+    Reading { at_ms, cores: std::thread::available_parallelism().map_or(1, |n| n.get()), cycles_per_ms, threads, processes, commands, gpus }
 }
 
 #[cfg(windows)]

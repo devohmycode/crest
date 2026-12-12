@@ -25,6 +25,8 @@ export interface RustReading {
     privateKb: number;
   }[];
   commands: TallyRow[];
+  /** The graphics processors, the economical one first: name and the LUID as "high,low". */
+  gpus?: [string, string][];
 }
 
 /**

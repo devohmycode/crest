@@ -6,12 +6,15 @@
 //   npm run bench -- --runs 3            fewer runs
 //   npm run bench -- --reference         also keep the result as scripts/bench/reference.json
 //   npm run bench -- --volume 0.1        let the music scenario be heard (silent by default)
+//   npm run bench -- --out base.json     write the result there too (the CI job measures two builds)
+//   npm run bench -- --source ../base    label the result with that checkout's version and commit (the build measured
+//                                        is the one in src-tauri/target/bench/app either way)
 // Holmlet must not be running: the measuring copy shares its single-instance lock. While the taskbar scenario runs, the
 // measuring copy's bar stands in for Windows' taskbar, and 30 minimized windows are open.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { BENCH_PORT } from "../../src/fork/bench/config.ts";
@@ -29,9 +32,13 @@ const { values: options } = parseArgs({
     only: { type: "string" },
     reference: { type: "boolean", default: false },
     volume: { type: "string", default: "0" },
+    out: { type: "string" },
+    source: { type: "string" },
   },
 });
 const RUNS = Math.max(1, Number(options.runs) || 5);
+/** The checkout whose code is measured: its version and commit label the result. */
+const source = options.source ? resolve(options.source) : root;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (...parts) => console.log(new Date().toLocaleTimeString(), ...parts);
@@ -118,6 +125,58 @@ const emit = (page, event, payload = null) =>
   page.evaluate(`window.__TAURI_INTERNALS__.invoke("plugin:event|emit", ${JSON.stringify({ event, payload })})`);
 const bench = (page, call) => page.evaluate(`window.__holmletBench.${call}`);
 
+/** A LUID as Windows' GPU counters name it (luid_0x<high>_0x<low>) in the meter's "high,low" form. */
+const luidOf = (high, low) => `${parseInt(high, 16) | 0},${parseInt(low, 16)}`;
+
+/**
+ * Time the 3D engines of each graphics processor spent on the app's processes, in ms, from Windows' GPU counters (raw and
+ * cumulative, like CPU time), by LUID.
+ */
+function gpuTime(pids) {
+  const filter = pids.map((pid) => `$_.Name -like 'pid_${pid}_*engtype_3D'`).join(" -or ");
+  const script = `Get-CimInstance Win32_PerfRawData_GPUPerformanceCounters_GPUEngine | Where-Object { ${filter} } | ForEach-Object { "$($_.Name) $($_.RunningTime)" }`;
+  let out = "";
+  try {
+    out = execFileSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+  } catch {
+    return {};
+  }
+  const byLuid = {};
+  for (const line of out.split(/\r?\n/)) {
+    const m = /luid_0x([0-9a-f]{8})_0x([0-9a-f]{8})_.* (\d+)$/i.exec(line.trim());
+    if (m) byLuid[luidOf(m[1], m[2])] = (byLuid[luidOf(m[1], m[2])] ?? 0) + Number(m[3]) / 1e4;
+  }
+  return byLuid;
+}
+
+/** GPU busy time between two counts, as a share of the span: in all, on the economical processor, on the others. */
+function gpuCost(before, after, gpus, seconds) {
+  const run = {};
+  if (!gpus?.length || seconds <= 0) return run;
+  const pct = (ms) => Math.round((ms / (seconds * 1000)) * 100 * 1000) / 1000;
+  let economical = 0;
+  let other = 0;
+  for (const [luid, ms] of Object.entries(after)) {
+    const spent = Math.max(0, ms - (before[luid] ?? 0));
+    if (luid === gpus[0][1]) economical += spent;
+    else other += spent;
+  }
+  run.gpuPercent = pct(economical + other);
+  if (gpus.length > 1) {
+    run["gpuPercent.economical"] = pct(economical);
+    run["gpuPercent.other"] = pct(other);
+  }
+  return run;
+}
+
+/** Which graphics processors the app's WebView2 GPU process has opened, by name. */
+function gpuInUse(rust) {
+  const process = rust.processes.find((p) => p.role === "gpu-process");
+  if (!process || !rust.gpus?.length) return [];
+  const luids = Object.keys(gpuTime([process.pid]));
+  return rust.gpus.filter(([, luid]) => luids.includes(luid)).map(([name]) => name);
+}
+
 /** A started app, settled for a while, given to `body`, closed after. */
 async function session(settleMs, body) {
   const app = await launch();
@@ -133,19 +192,23 @@ async function session(settleMs, body) {
 async function measured(app, spanMs, act, other) {
   const runs = [];
   let before = await meter(app.page);
+  let gpuBefore = gpuTime(before.rust.processes.map((p) => p.pid));
   let otherBefore = other && (await other.evaluate("window.__holmletMeter.read()"));
   for (let i = 0; i < RUNS; i++) {
     if (act) await act(i);
     else await sleep(spanMs);
     const after = await meter(app.page);
+    const gpuAfter = gpuTime(after.rust.processes.map((p) => p.pid));
     const otherAfter = other && (await other.evaluate("window.__holmletMeter.read()"));
     runs.push({
       ...appCost(before.rust, after.rust),
+      ...gpuCost(gpuBefore, gpuAfter, after.rust.gpus, (after.rust.atMs - before.rust.atMs) / 1000),
       ...pageCost("notch", before.page, after.page),
       ...(other ? pageCost("taskbar", otherBefore, otherAfter) : {}),
     });
     log(`  run ${i + 1}/${RUNS}: ${runs.at(-1).cpuPercent.toFixed(2)} % of one core`);
     before = after;
+    gpuBefore = gpuAfter;
     otherBefore = otherAfter;
   }
   return runs;
@@ -167,9 +230,9 @@ const scenarios = {
     return { runs };
   },
 
-  /** A minute with nothing happening, notch closed. */
+  /** A minute with nothing happening, notch closed, after a minute of settling: the first one after a start is busier. */
   async idle() {
-    return { runs: await session(20_000, (app) => measured(app, 60_000)) };
+    return { runs: await session(60_000, (app) => measured(app, 60_000)) };
   },
 
   /** The notch opened and closed three times, as its shortcut does. */
@@ -255,11 +318,15 @@ async function prepare() {
   // The first start of a new copy shows Setup; the bench starts from it done, every tool as it comes.
   const app = await launch();
   try {
+    await sleep(3000);
+    const { rust } = await meter(app.page);
+    const gpu = { asked: process.env.HOLMLET_GPU === "economical" ? "economical" : "default", processors: (rust.gpus ?? []).map(([name]) => name), used: gpuInUse(rust) };
     if ((await bench(app.page, 'get("setup.done")')) !== true) {
       log("first start of the measuring copy: Setup marked done");
       await bench(app.page, 'set("setup.done", true)');
       await sleep(2000);
     }
+    return gpu;
   } finally {
     await quit(app);
   }
@@ -267,7 +334,7 @@ async function prepare() {
 
 function git(...args) {
   try {
-    return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+    return execFileSync("git", args, { cwd: source, encoding: "utf8" }).trim();
   } catch {
     return "";
   }
@@ -282,12 +349,14 @@ async function main() {
   const chosen = options.only ? options.only.split(",").map((s) => s.trim()) : Object.keys(scenarios);
   for (const name of chosen) if (!scenarios[name]) throw new Error(`no scenario ${name} (${Object.keys(scenarios).join(", ")})`);
 
-  await prepare();
+  const gpu = await prepare();
+  log(`graphics: ${gpu.used.join(", ") || "unknown"} (asked: ${gpu.asked}; on this PC: ${gpu.processors.join(", ")})`);
   const result = {
     schema: 1,
     date: new Date().toISOString(),
-    app: { version: tauri.version, commit: `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "-dirty" : ""}`, build: "bench" },
+    app: { version: JSON.parse(readFileSync(join(source, "src-tauri/tauri.conf.json"), "utf8")).version, commit: `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "-dirty" : ""}`, build: "bench" },
     machine: { cpu: os.cpus()[0]?.model.trim() ?? "", cores: os.cpus().length, memoryGb: Math.round(os.totalmem() / 2 ** 30), windows: `${os.version()} ${os.release()}` },
+    gpu,
     runs: RUNS,
     scenarios: {},
   };
@@ -302,9 +371,10 @@ async function main() {
   const file = join(dir, `${result.date.replace(/[:.]/g, "-")}.json`);
   writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
   if (options.reference) writeFileSync(join(here, "reference.json"), `${JSON.stringify(result, null, 2)}\n`);
+  if (options.out) writeFileSync(options.out, `${JSON.stringify(result, null, 2)}\n`);
   for (const [name, s] of Object.entries(result.scenarios)) {
     const m = s.median;
-    const shown = ["readyMs", "cpuMs", "cpuPercent", "wakeupsPerSecond", "memoryMb", "notch.frames.p95", "taskbar.frames.p95"].filter((k) => k in m);
+    const shown = ["readyMs", "cpuMs", "cpuPercent", "gpuPercent", "wakeupsPerSecond", "memoryMb", "notch.frames.p95", "taskbar.frames.p95"].filter((k) => k in m);
     console.log(`${name.padEnd(18)} ${shown.map((k) => `${k} ${m[k]}`).join(" · ")}${s.notes ? ` (${s.notes.join("; ")})` : ""}`);
   }
   console.log(`bench: ${file}${options.reference ? " (and scripts/bench/reference.json)" : ""}`);

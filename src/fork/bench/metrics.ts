@@ -21,6 +21,8 @@ export interface BenchResult {
   date: string;
   app: { version: string; commit: string; build: string };
   machine: { cpu: string; cores: number; memoryGb: number; windows: string };
+  /** The graphics processor asked for (HOLMLET_GPU), those of the PC and those WebView2's GPU process opened. */
+  gpu?: { asked: string; processors: string[]; used: string[] };
   runs: number;
   scenarios: Record<string, ScenarioResult>;
 }
@@ -131,7 +133,7 @@ export function pageCost(prefix: string, before: PageReading, after: PageReading
 /** The metrics that decide whether two benches agree, by scenario (the others are shown, not judged). */
 export const KEY_METRICS: Record<string, string[]> = {
   "cold-start": ["readyMs", "cpuMs", "memoryMb"],
-  idle: ["cpuPercent", "memoryMb"],
+  idle: ["cpuPercent", "wakeupsPerSecond", "memoryMb"],
   "notch-open-close": ["cpuPercent", "notch.frames.p95"],
   "tool-switch": ["cpuPercent", "notch.frames.p95"],
   music: ["cpuPercent", "memoryMb"],
