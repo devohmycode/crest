@@ -159,7 +159,7 @@ test("commands are tied to their Rust module, from lib.rs's own list", () => {
 
 test("the meter is plugged in: the command handler, the stores and every window's first import", () => {
   const lib = read("../../../src-tauri/src/lib.rs");
-  assert.match(lib, /^mod fork;\r?$/m);
+  assert.match(lib, /^pub mod fork;\r?$/m);
   assert.match(lib, /fork::meter::command\(invoke, commands\)/);
   assert.match(read("../../lib/storeCore.ts"), /countSets\(store, persist\?\.key\);\r?\n {2}return store;/);
   assert.match(read("../boot.ts"), /^import "\.\/meter\/start\.ts";\r?\nimport "\.\/leave\.ts";/m);

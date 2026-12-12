@@ -413,3 +413,7 @@ mod tests {
         assert!(level < 1e-3);
     }
 }
+
+// What the micro-benchmarks measure here (fork/bench.rs).
+#[path = "fork/bench_audio.rs"]
+pub mod bench;

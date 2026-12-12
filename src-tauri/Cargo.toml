@@ -218,6 +218,14 @@ windows = { version = "0.62", features = [
 # crest://license links from the payment's thanks page (pomelo_engine/link.rs); never started in the Store build.
 tauri-plugin-deep-link = "2"
 
+# The micro-benchmarks (benches/hot.rs, `cargo bench`), built as the release is.
+[dev-dependencies]
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "hot"
+harness = false
+
 [profile.release]
 codegen-units = 1
 lto = true

@@ -15,6 +15,7 @@
     "bench": "node scripts/bench/run.mjs",
     "bench:build": "node scripts/bench/build.mjs",
     "bench:compare": "node scripts/bench/compare.mjs",
+    "bench:micro": "node scripts/bench/micro.mjs",
     "tauri": "tauri",
     "site:dev": "vite --config site/vite.config.ts",
     "site:build": "vite build --config site/vite.config.ts && vite build --mode demo --base ./ --outDir dist-site/demo",
@@ -46,6 +47,7 @@
     "material-symbols": "0.49.0",
     "subset-font": "2.9.0",
     "tailwindcss": "^4.3.3",
+    "tinybench": "^6.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.2",
     "wawoff2": "2.0.1"

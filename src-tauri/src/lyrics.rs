@@ -287,3 +287,7 @@ mod tests {
         assert_eq!(netease_found(&json!({ "code": 200 })), None);
     }
 }
+
+// What the micro-benchmarks measure here (fork/bench.rs).
+#[path = "fork/bench_lyrics.rs"]
+pub mod bench;

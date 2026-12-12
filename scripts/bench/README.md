@@ -42,6 +42,20 @@ events and store writes per second.
 (`--threshold`), and exits with 1 when a key metric did. Compare results from the same PC only: the reference holds the
 machine it was measured on.
 
+## Micro-benchmarks
+
+`npm run bench:micro` times hot code on its own, in a few minutes and without starting the app (`--pages-only` skips
+the Rust build):
+
+- Rust, `cargo bench --bench hot` (`src-tauri/benches/hot.rs`, criterion, built as the release is): the equalizer's work
+  for one tick, done about 30 times a second while music plays, and the lyrics sources' parsing (Kugou's KRC decoded and
+  turned into LRC, NetEase's answer read). Each piece is a child module of the code it measures
+  (`src-tauri/src/fork/bench_*.rs`), the only place its private functions are seen from.
+- Pages, tinybench (`src/fork/bench/micro.ts`): the closed notch's row planned, the bar's search over 300 apps and over
+  the tools, an enhanced LRC song of 60 lines parsed, with and without its translation.
+
+Both go to `src-tauri/target/bench/micro/<date>.json`, in nanoseconds per call.
+
 ## While it runs
 
 The app opens and closes its notch and takes the keyboard focus, turns its taskbar on for the last scenario (Windows'
