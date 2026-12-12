@@ -1,0 +1,84 @@
+name: Bench
+
+# Measures a change against its base in one job, on one machine: GitHub's runners differ from one job to the next, so two
+# results compare only when measured side by side. Builds the measuring copy of the base, then of the change
+# (npm run bench:build), runs the scenarios that need neither the taskbar nor a media session on each, and fails when a key
+# metric got worse beyond the tolerance or a budget broke (scripts/bench/budgets.json, npm run bench:check).
+# Started by hand from the Actions tab (the branch to measure, and the base to compare it with), or by the "bench" label on a
+# pull request. For a merge of crest, run it on the merge branch against main. The base needs the bench (scripts/bench).
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Branch, tag or commit to compare with
+        default: main
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'bench')
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base }}
+      SCENARIOS: cold-start,idle,notch-open-close,tool-switch
+      RUNS: "3"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+      # The base in a worktree beside this checkout, building into the same target folder (a junction): the second build
+      # reuses every compiled dependency of the first.
+      - name: Check out the base
+        shell: pwsh
+        run: |
+          git worktree add ../base $env:BASE
+          New-Item -ItemType Directory -Force src-tauri/target | Out-Null
+          New-Item -ItemType Junction -Path ../base/src-tauri/target -Target (Resolve-Path src-tauri/target) | Out-Null
+          Set-Location ../base
+          npm ci
+      - name: Measure the base
+        shell: pwsh
+        working-directory: ../base
+        run: |
+          npm run bench:build
+          if ($LASTEXITCODE) { exit 1 }
+          npm run bench -- --runs $env:RUNS --only $env:SCENARIOS --out "$env:RUNNER_TEMP/base.json"
+          if ($LASTEXITCODE) { exit 1 }
+      - run: npm ci
+      - name: Measure the change
+        shell: pwsh
+        run: |
+          npm run bench:build
+          if ($LASTEXITCODE) { exit 1 }
+          npm run bench -- --runs $env:RUNS --only $env:SCENARIOS --out "$env:RUNNER_TEMP/change.json"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Judge the change against the base
+        shell: pwsh
+        run: npm run bench:check -- --reference "$env:RUNNER_TEMP/base.json" --result "$env:RUNNER_TEMP/change.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: bench
+          path: |
+            ${{ runner.temp }}/base.json
+            ${{ runner.temp }}/change.json

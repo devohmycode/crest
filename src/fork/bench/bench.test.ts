@@ -145,3 +145,52 @@ test("the bench is reachable from npm, and its hook loads only in the measuring 
   assert.equal(scripts["bench:compare"], "node scripts/bench/compare.mjs");
   assert.match(read("../boot.ts"), /import\.meta\.env\.MODE === "bench" && windowKind === "notch"\) void import\("\.\/bench\/hook\.ts"\)/);
 });
+
+test("a result is judged against the reference and the budgets: regressions fail, known overruns do not", async () => {
+  const { judge, floorOf } = await import("./budgets.ts");
+  const budgets = {
+    tolerancePercent: 10,
+    floors: { cpuPercent: 0.03, "frames.p95": 1, wakeupsPerSecond: 10 },
+    budgets: [
+      { scenario: "idle", metric: "cpuPercent", max: 0.1 },
+      { scenario: "notch-open-close", metric: "notch.frames.p95", max: 16.7 },
+    ],
+  };
+  const result = (idleCpu: number, wakeups: number, p95: number): BenchResult => ({
+    schema: 1,
+    date: "",
+    app: { version: "", commit: "", build: "bench" },
+    machine: { cpu: "", cores: 8, memoryGb: 16, windows: "" },
+    runs: 5,
+    scenarios: {
+      idle: { median: { cpuPercent: idleCpu, wakeupsPerSecond: wakeups, memoryMb: 60 }, runs: [] },
+      "notch-open-close": { median: { cpuPercent: 40, "notch.frames.p95": p95 }, runs: [] },
+    },
+  });
+  const reference = result(1.1, 125, 7);
+  // The same: the idle budget is over, but already in the reference.
+  const same = judge(result(1.12, 126, 7), reference, budgets);
+  assert.equal(same.failed, false);
+  assert.deepEqual(same.budgets.map((b) => [b.ok, b.known]), [[false, true], [true, false]]);
+  // A poll every 5 ms: wake-ups up by 200 a second, CPU up by a fifth.
+  const polled = judge(result(1.32, 325, 7), reference, budgets);
+  assert.equal(polled.failed, true);
+  assert.deepEqual(polled.regressions.map((r) => [r.metric, r.percent]), [["cpuPercent", 20], ["wakeupsPerSecond", 160]]);
+  // A budget the reference met, now broken; and a change under the floor is noise.
+  assert.equal(judge(result(1.1, 125, 18), reference, budgets).failed, true);
+  assert.equal(judge(result(1.1, 125, 7.9), reference, budgets).failed, false);
+  // Better beyond the tolerance is an improvement, never a failure.
+  const better = judge(result(0.5, 60, 7), reference, budgets);
+  assert.equal(better.failed, false);
+  assert.equal(better.improvements.length, 2);
+  assert.equal(floorOf("notch.frames.p95", budgets.floors), 1);
+  assert.equal(floorOf("memoryMb", budgets.floors), 0);
+});
+
+test("the budgets file holds the three budgets the app aims for", () => {
+  const file = JSON.parse(read("../../../scripts/bench/budgets.json")) as { budgets: { scenario: string; metric: string; max: number }[] };
+  const max = (scenario: string, metric: string) => file.budgets.find((b) => b.scenario === scenario && b.metric === metric)?.max;
+  assert.equal(max("idle", "cpuPercent"), 0.1);
+  assert.equal(max("notch-open-close", "notch.frames.p95"), 16.7);
+  assert.equal(max("cold-start", "readyMs"), 1000);
+});

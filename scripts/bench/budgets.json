@@ -1,0 +1,37 @@
+{
+  "tolerancePercent": 10,
+  "floors": {
+    "cpuPercent": 0.1,
+    "cpuMs": 150,
+    "memoryMb": 15,
+    "readyMs": 40,
+    "frames.p95": 1,
+    "wakeupsPerSecond": 25
+  },
+  "budgets": [
+    {
+      "scenario": "idle",
+      "metric": "cpuPercent",
+      "max": 0.1,
+      "why": "at rest the app should cost what a notch costs: almost nothing"
+    },
+    {
+      "scenario": "notch-open-close",
+      "metric": "notch.frames.p95",
+      "max": 16.7,
+      "why": "opening and closing at 60 frames a second or better"
+    },
+    {
+      "scenario": "tool-switch",
+      "metric": "notch.frames.p95",
+      "max": 16.7,
+      "why": "switching tools at 60 frames a second or better"
+    },
+    {
+      "scenario": "cold-start",
+      "metric": "readyMs",
+      "max": 1000,
+      "why": "the notch ready within a second of launch"
+    }
+  ]
+}
