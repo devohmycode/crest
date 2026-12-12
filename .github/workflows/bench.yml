@@ -56,15 +56,18 @@ jobs:
           New-Item -ItemType Junction -Path ../base/src-tauri/target -Target (Resolve-Path src-tauri/target) | Out-Null
           Set-Location ../base
           npm ci
+      - run: npm ci
+      # The base's own build script, then this checkout's pilot: both builds are measured the same way, and the base's copy
+      # waits in the shared target folder (src-tauri/target/bench/app).
       - name: Measure the base
         shell: pwsh
-        working-directory: ../base
         run: |
+          Push-Location ../base
           npm run bench:build
           if ($LASTEXITCODE) { exit 1 }
-          npm run bench -- --runs $env:RUNS --only $env:SCENARIOS --out "$env:RUNNER_TEMP/base.json"
+          Pop-Location
+          npm run bench -- --runs $env:RUNS --only $env:SCENARIOS --source ../base --out "$env:RUNNER_TEMP/base.json"
           if ($LASTEXITCODE) { exit 1 }
-      - run: npm ci
       - name: Measure the change
         shell: pwsh
         run: |

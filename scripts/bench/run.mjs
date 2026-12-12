@@ -7,12 +7,14 @@
 //   npm run bench -- --reference         also keep the result as scripts/bench/reference.json
 //   npm run bench -- --volume 0.1        let the music scenario be heard (silent by default)
 //   npm run bench -- --out base.json     write the result there too (the CI job measures two builds)
+//   npm run bench -- --source ../base    label the result with that checkout's version and commit (the build measured
+//                                        is the one in src-tauri/target/bench/app either way)
 // Holmlet must not be running: the measuring copy shares its single-instance lock. While the taskbar scenario runs, the
 // measuring copy's bar stands in for Windows' taskbar, and 30 minimized windows are open.
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { BENCH_PORT } from "../../src/fork/bench/config.ts";
@@ -31,9 +33,12 @@ const { values: options } = parseArgs({
     reference: { type: "boolean", default: false },
     volume: { type: "string", default: "0" },
     out: { type: "string" },
+    source: { type: "string" },
   },
 });
 const RUNS = Math.max(1, Number(options.runs) || 5);
+/** The checkout whose code is measured: its version and commit label the result. */
+const source = options.source ? resolve(options.source) : root;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (...parts) => console.log(new Date().toLocaleTimeString(), ...parts);
@@ -329,7 +334,7 @@ async function prepare() {
 
 function git(...args) {
   try {
-    return execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
+    return execFileSync("git", args, { cwd: source, encoding: "utf8" }).trim();
   } catch {
     return "";
   }
@@ -349,7 +354,7 @@ async function main() {
   const result = {
     schema: 1,
     date: new Date().toISOString(),
-    app: { version: tauri.version, commit: `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "-dirty" : ""}`, build: "bench" },
+    app: { version: JSON.parse(readFileSync(join(source, "src-tauri/tauri.conf.json"), "utf8")).version, commit: `${git("rev-parse", "--short", "HEAD")}${git("status", "--porcelain") ? "-dirty" : ""}`, build: "bench" },
     machine: { cpu: os.cpus()[0]?.model.trim() ?? "", cores: os.cpus().length, memoryGb: Math.round(os.totalmem() / 2 ** 30), windows: `${os.version()} ${os.release()}` },
     gpu,
     runs: RUNS,
