@@ -294,7 +294,7 @@ function AppRules() {
   const suggestions = [...new Set(running.map((r) => exeOf(r.path)).filter((e) => e && !a.apps.some((x) => x.exe === e)))].sort();
   return (
     <>
-      <Row icon="apps" label={t("Mit einer App im Vordergrund")} hint={t("Solange sie vorne ist; das Öffnen der Insel zählt nicht als Wechsel")}>
+      <Row icon="apps" label={t("Mit einer App im Vordergrund")} hint={t("Solange sie vorne ist; das Öffnen der Notch zählt nicht als Wechsel")}>
         <span className="flex gap-1.5">
           {suggestions.length > 0 && <Select value="" options={[{ value: "", label: t("Offene App …") }, ...suggestions.map((s) => ({ value: s, label: s }))]} onChange={(v) => v && add(v)} />}
           <TextField value={exe} placeholder="game.exe" width="w-28" onChange={setExe} onSubmit={() => add(exe)} />
@@ -389,8 +389,8 @@ export function ShortcutSettings() {
           <Switch label={t("Mausrad über dem Holmlet-Symbol")} checked={prefs.wheel.on} onChange={(on) => updatePrefs((p) => ({ ...p, wheel: { ...p.wheel, on } }))} />
         </span>
       </Row>
-      <Row icon="brightness_5" label={t("In der Insel anzeigen")} hint={t("Was Tastenkürzel, Mausrad, Profile und Skripte ändern, mit dem Namen des Bildschirms")}>
-        <Switch label={t("In der Insel anzeigen")} checked={prefs.osd} onChange={(osd) => updatePrefs((p) => ({ ...p, osd }))} />
+      <Row icon="brightness_5" label={t("In der Notch anzeigen")} hint={t("Was Tastenkürzel, Mausrad, Profile und Skripte ändern, mit dem Namen des Bildschirms")}>
+        <Switch label={t("In der Notch anzeigen")} checked={prefs.osd} onChange={(osd) => updatePrefs((p) => ({ ...p, osd }))} />
       </Row>
     </Group>
   );

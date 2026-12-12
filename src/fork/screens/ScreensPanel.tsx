@@ -290,12 +290,12 @@ function ScreenCard({ screen, index, open, onToggle }: { screen: Screen; index: 
         )}
       </div>
       {screen.ambiguous && !own.associated && (
-        <Notice text={t("Zwei Ausgänge könnten dieser Monitor sein. Nichts wird übernommen, bis du ihn zuordnest.")}>
+        <Notice text={t("Zwei Ausgänge könnten dieser Monitor sein: nichts wird übernommen, bis du ihn zuordnest.")}>
           <Button onClick={() => updateOwn(screen.id, { associated: true })}>{t("Diesem Monitor zuordnen")}</Button>
         </Notice>
       )}
       {screen.blocked && !own.exclude && (
-        <Notice text={t("Eine Analyse wurde unterbrochen. Der Monitor bekommt keine Anfragen, bis du ihn freigibst.")}>
+        <Notice text={t("Eine Analyse wurde unterbrochen (Absturz oder Neustart). Bis zur Freigabe bekommt der Monitor keine Anfrage.")}>
           <Button onClick={() => void screensApi.clearBlock(screen.id).then(() => relist())}>{t("Freigeben")}</Button>
         </Notice>
       )}

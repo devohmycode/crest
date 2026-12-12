@@ -94,7 +94,7 @@ function ScreenGroup({ screen, index }: { screen: Screen; index: number }) {
         </Row>
       )}
       {screen.ambiguous && (
-        <Row label={t("Zuordnung")} hint={own.associated ? t("Bestätigt: Profile und Rückstellungen gelten für diesen Monitor") : t("Zwei Ausgänge könnten dieser Monitor sein: nichts wird übernommen, bis du bestätigst")}>
+        <Row label={t("Zuordnung")} hint={own.associated ? t("Bestätigt: Profile und Rückstellungen gelten für diesen Monitor") : t("Zwei Ausgänge könnten dieser Monitor sein: nichts wird übernommen, bis du ihn zuordnest.")}>
           <Button onClick={() => set({ associated: !own.associated })}>{own.associated ? t("Zuordnung aufheben") : t("Diesem Monitor zuordnen")}</Button>
         </Row>
       )}
