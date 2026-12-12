@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GROUP_EMPTY, afterProfile, echoes, members, normalizeGroup, nudge, propagate, relink } from "./link.ts";
+import { GROUP_EMPTY, afterProfile, echoes, members, normalizeGroup, nudge, place, position, propagate, relink } from "./link.ts";
 
 const ids = ["a", "b"];
 
@@ -60,6 +60,18 @@ test("a write the group made does not move it again when Rust reports it", () =>
   assert.equal(e.spend("b", 55, 1600), false);
   e.note("b", 40, 2000);
   assert.equal(e.spend("b", 40, 6000), false);
+});
+
+test("the group's own slider moves every member, the gaps kept, and comes back", () => {
+  const g = relink({ a: 65, b: 45 }, ids);
+  assert.equal(position("offsets", g, { a: 65, b: 45 }, ids), 55);
+  let p = place("offsets", g, 65, { a: 65, b: 45 }, ids);
+  assert.deepEqual(p.targets, { a: 75, b: 55 });
+  p = place("offsets", p.group, 100, p.targets, ids);
+  assert.deepEqual(p.targets, { a: 100, b: 90 });
+  assert.deepEqual(place("offsets", p.group, 55, p.targets, ids).targets, { a: 65, b: 45 });
+  assert.deepEqual(place("same", GROUP_EMPTY, 30, {}, ids).targets, { a: 30, b: 30 });
+  assert.equal(position("same", GROUP_EMPTY, { a: 30, b: 40 }, ids), 35);
 });
 
 test("a saved group of the wrong shape starts empty", () => {

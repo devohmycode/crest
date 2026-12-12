@@ -14,13 +14,13 @@ import { t } from "../../i18n";
 import { decide, hold, keyOf, writes, type Claim, type Hold, type Source } from "./arbiter";
 import { onScreens, screensApi, screensAvailable } from "./bridge";
 import { answer } from "./cli";
-import { afterProfile, echoes, members, nudge, propagate, relink } from "./link";
+import { afterProfile, echoes, members, nudge, place, position, propagate, relink } from "./link";
 import { errorOsd, levelOsd, profileOsd } from "./osd";
 import { configOf, ownOf, permissions } from "./prefs";
 import { absent, plan, retryable, type ProfileScreen, type ProfileSetting, type Step, type StepResult } from "./profiles";
 import { blend, dueAt, nextCheck } from "./schedule";
 import { shortcutKeys, type Target } from "./shortcuts";
-import { levelOf, relist, screenName, screenPrefs, screensState, setReading, updateOwn, updatePrefs, type Origin } from "./store";
+import { keysError, levelOf, relist, screenName, screenPrefs, screensState, setReading, updateOwn, updatePrefs, type Origin } from "./store";
 import { choiceAllowed } from "./vcp";
 import { LEVEL_SETTINGS, screenError, type ChoiceSetting, type CliRequest, type LevelSetting, type Screen, type ScreenError, type ScreenLevel, type Setting } from "./types";
 import { writer } from "./queue";
@@ -124,6 +124,23 @@ export function setLevel(id: string, setting: LevelSetting, value: number, origi
   return writeLevel(id, setting, value, origin);
 }
 
+/** The group's own slider: where it stands now, null without members. */
+export function groupLevel(): number | null {
+  const ids = groupIds();
+  return position(screenPrefs.get().mode, screenPrefs.get().group, currentLevels(ids), ids);
+}
+
+/** The group's own slider moved by hand: every member, the gaps kept with "offsets". */
+export function setGroupLevel(level: number) {
+  const ids = groupIds();
+  const p = place(screenPrefs.get().mode, screenPrefs.get().group, level, currentLevels(ids), ids);
+  saveGroup(p.group);
+  for (const [id, v] of Object.entries(p.targets)) {
+    holdByHand(id, "brightness", v);
+    void writeLevel(id, "brightness", v, "user").catch(() => {});
+  }
+}
+
 /** Links the screens again from where they are now (the gaps kept with "offsets"). */
 export function relinkGroup() {
   const ids = groupIds();
@@ -134,6 +151,11 @@ export function relinkGroup() {
 export async function setChoice(id: string, setting: ChoiceSetting, value: number, confirm: boolean, origin: Origin = "user"): Promise<number> {
   const refused = refusal(id, setting);
   if (refused) throw refused;
+  // A profile at start or a script may come before the panel ever read them: the choices Rust keeps, without a scan.
+  if (!screensState.get().choices[id]) {
+    const offered = await screensApi.choices(id).catch(() => ({}));
+    screensState.set((s) => ({ ...s, choices: { ...s.choices, [id]: offered } }));
+  }
   if (!choiceAllowed(value, screensState.get().choices[id]?.[setting])) throw "invalid";
   if ((setting === "input" || setting === "power") && !confirm) throw "denied";
   // The preset before Holmlet first changed it, for the way back.
@@ -314,8 +336,6 @@ async function runShortcut(action: string) {
     const id = to[0];
     const refused = refusal(id, "input");
     if (refused) return osd(errorOsd(nameOf(id), refused, t));
-    const offered = await screensApi.choices(id).catch(() => ({}));
-    screensState.set((s) => ({ ...s, choices: { ...s.choices, [id]: offered } }));
     if (await confirmFirst(id, "input", sc.input)) await setChoice(id, "input", sc.input, true, "shortcut").catch((e) => osd(errorOsd(nameOf(id), screenError(e), t)));
   }
 }
@@ -469,11 +489,8 @@ function cli(req: CliRequest) {
           await rotate(id, value);
           return value;
         }
-        if (setting !== "color" && !confirm) throw "denied";
-        if (!screensState.get().choices[id]) {
-          const offered = await screensApi.choices(id).catch(() => ({}));
-          screensState.set((s) => ({ ...s, choices: { ...s.choices, [id]: offered } }));
-        }
+        // From a script every discrete setting needs --confirm (holmlet-display), the colour preset too.
+        if (!confirm) throw "denied";
         return setChoice(id, setting, value, confirm, "cli");
       },
     },
@@ -509,7 +526,11 @@ export function startScreens() {
     const keys = prefs.enabled ? shortcutKeys(prefs.shortcuts, takenKeys(), () => true) : {};
     if (JSON.stringify(keys) !== sentKeys) {
       sentKeys = JSON.stringify(keys);
-      void screensApi.shortcuts(keys).catch(() => {});
+      // Windows may refuse a combination another program holds: the settings say which, every window reads it.
+      void screensApi.shortcuts(keys).then(
+        () => keysError.set(null),
+        (e) => keysError.set(typeof e === "string" && e ? e : "failed"),
+      );
     }
     if (prefs.enabled && !wasOn) void relist().then(evaluate);
     wasOn = prefs.enabled;

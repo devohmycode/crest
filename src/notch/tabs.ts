@@ -89,6 +89,7 @@ import { FilesView } from "../features/files/FilesView";
 import { pluginTab } from "../features/plugins/tabs";
 import { isMac, isLinux, noWinApis } from "../platform/native";
 import { OFF, drop } from "../fork/disabled";
+import { screensTab } from "../fork/screens/tab";
 
 /** Tools built on Windows APIs with no Mac version yet (src-tauri/src/macos/); a Mac doesn't list them. */
 /** Tools whose backend has no Linux version yet (wallpapers and screen time answer "unsupported" there). */
@@ -183,7 +184,7 @@ export const whatsNewTab: NotchTab = { id: "whatsnew", label: "Neuerungen", icon
 /** Find on screen: opened by its shortcut (Settings, Window), reads the screens with OCR (src/features/find/). */
 export const findOnScreenTab: NotchTab = { id: "find", label: "Auf dem Bildschirm suchen", icon: MagnifyingGlass, size: { w: 600, h: 320 }, View: FindView };
 
-export const pageTabs = [settingsTab, setupTab, whatsNewTab, findOnScreenTab];
+export const pageTabs = [settingsTab, setupTab, whatsNewTab, findOnScreenTab, screensTab];
 
 /** A built-in tool, a page, or an installed plugin (`plugin:<id>`). */
 export function findTab(id: string): NotchTab | undefined {

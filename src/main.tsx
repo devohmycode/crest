@@ -43,6 +43,7 @@ import { WidgetSources, startBarShare } from "./features/taskbar/feed";
 import { startWallpaperShow } from "./features/wallpapers/store";
 import { startSettingsBridge } from "./features/settings/window/shared";
 import { startPomeloWheel } from "./features/pomelo/store";
+import { startScreens } from "./fork/screens/controller";
 import { demo, showcase } from "./dev/showcase-data";
 import { startShowcase } from "./dev/showcase";
 import { startDemo } from "./dev/demo";
@@ -84,6 +85,7 @@ startBarPanels();
 startBarShare();
 startSettingsBridge();
 startWallpaperShow();
+startScreens();
 
 // Send display settings (monitor, fullscreen, offset, window top, gaming) to Rust on start and on every change.
 // The window top follows the style, the capsule's y, focus mode and the monitor once it has loaded.

@@ -72,6 +72,31 @@ export function nudge(mode: LinkMode, group: GroupState, delta: number, current:
   return { targets: Object.fromEntries(ids.map((id) => [id, clamp(refs[id] + shift)])), group: { refs, shift, loose: false } };
 }
 
+/** Where the group's own slider stands: the level every member shares, or with "offsets" the references' mean moved by the shift. */
+export function position(mode: LinkMode, group: GroupState, current: Record<string, number | null | undefined>, ids: readonly string[]): number | null {
+  if (!ids.length) return null;
+  if (mode === "same" || group.loose) {
+    const known = ids.map((id) => current[id]).filter((v): v is number => typeof v === "number");
+    return known.length ? clamp(known.reduce((a, b) => a + b, 0) / known.length) : null;
+  }
+  const refs = withRefs(group, current, ids);
+  return clamp(ids.reduce((a, id) => a + refs[id], 0) / ids.length + group.shift);
+}
+
+/** The group's own slider set to `level`: every member's new level, the gaps kept with "offsets". */
+export function place(mode: LinkMode, group: GroupState, level: number, current: Record<string, number | null | undefined>, ids: readonly string[]): Propagation {
+  if (!ids.length) return { targets: {}, group };
+  if (mode === "same" || group.loose) {
+    const v = clamp(level);
+    return { targets: Object.fromEntries(ids.map((id) => [id, v])), group: { refs: Object.fromEntries(ids.map((id) => [id, v])), shift: 0, loose: false } };
+  }
+  const refs = withRefs(group, current, ids);
+  const [lo, hi] = bounds(refs, ids);
+  const mean = ids.reduce((a, id) => a + refs[id], 0) / ids.length;
+  const shift = Math.min(hi, Math.max(lo, Math.round(level - mean)));
+  return { targets: Object.fromEntries(ids.map((id) => [id, clamp(refs[id] + shift)])), group: { refs, shift, loose: false } };
+}
+
 /** Linked again (or for the first time): the levels now are the new references. */
 export function relink(current: Record<string, number | null | undefined>, ids: readonly string[]): GroupState {
   return { refs: Object.fromEntries(ids.map((id) => [id, clamp(current[id] ?? 50)])), shift: 0, loose: false };

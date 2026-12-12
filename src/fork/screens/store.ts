@@ -25,6 +25,9 @@ export function updateOwn(id: string, patch: Partial<ScreenOwn>) {
   updatePrefs((p) => ({ ...p, screens: { ...p.screens, [id]: { ...ownOf(p, id), ...patch } } }));
 }
 
+/** Why Rust refused the screen shortcuts last time they were sent, null when it took them; saved so the settings window reads it. */
+export const keysError = createStore<string | null>(null, { persist: "screens-keys" });
+
 /** The module has the brightness group: Rust's old follow rests and brightness_set no longer sets every screen itself. */
 export const ownsLink = (): boolean => screensAvailable && isNative && screenPrefs.get().enabled;
 
