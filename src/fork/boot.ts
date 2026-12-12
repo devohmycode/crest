@@ -15,3 +15,5 @@ import { windowKind } from "../lib/windowKind.ts";
 leaveOutVariants(WIDGET_VARIANTS, OFF);
 // `import.meta.env.DEV` as Vite writes it, so a release build drops the panel; tests have no `import.meta.env`.
 if (typeof import.meta.env !== "undefined" && import.meta.env.DEV && windowKind === "settings") void import("./meter/panel.ts");
+// The measuring build's hook (Vite's "bench" mode), in the notch window: the bench changes settings through it.
+if (typeof import.meta.env !== "undefined" && import.meta.env.MODE === "bench" && windowKind === "notch") void import("./bench/hook.ts");
