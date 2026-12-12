@@ -81,6 +81,8 @@ pub(crate) fn sync(app: &AppHandle) {
     let _ = app.run_on_main_thread(super::relist);
     // Monitors or scales changed, or a bar was taken down: the appbars follow.
     super::reserve::refresh();
+    // A new bar learns at once whether a full-screen app is in front of its monitor.
+    crate::display::wake();
 }
 
 /// A new bar under `label`, hidden until `sync_shown` shows it. It stays in `OTHERS` and tracked by the pointer poll until it
