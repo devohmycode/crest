@@ -64,6 +64,7 @@ export const secrets = {
 // Kept here for code that imports it from services (the portfolio bridge owns it).
 import { localDate } from "./portfolio";
 import { RAW, REPO } from "../fork/infrastructure";
+import { ownsLink } from "../fork/screens/store";
 export { localDate };
 export function utcDate(d: Date = new Date()): string {
   return d.toISOString().slice(0, 10);
@@ -1108,7 +1109,8 @@ export const systemControls = {
   brightness: (): Promise<number | null> =>
     isNative ? invoke<number | null>("brightness_get").catch(() => null) : Promise.resolve(mockBrightness.percent),
   setBrightness: (percent: number): Promise<void> => {
-    if (isNative) return invoke<void>("brightness_set", { percent: Math.round(percent), all: settings.get().display.brightnessAll });
+    // With Holmlet's screens module on, the group follows from screen://manual (src/fork/screens): Rust sets only this screen.
+    if (isNative) return invoke<void>("brightness_set", { percent: Math.round(percent), all: settings.get().display.brightnessAll && !ownsLink() });
     mockBrightness.percent = Math.round(percent);
     return Promise.resolve();
   },
