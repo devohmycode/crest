@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { absent, capture, createProfile, duplicate, move, normalizeProfiles, plan, retryable, setValue, type Profile } from "./profiles.ts";
+import { absent, capture, createProfile, duplicate, move, normalizeProfiles, outcome, plan, retryable, setValue, type Profile } from "./profiles.ts";
 import type { Screen } from "./types.ts";
 
 const screen = (id: string, extra: Partial<Screen> = {}): Screen => ({ id, name: `\\\\.\\DISPLAY${id}`, model: "U2720Q", primary: id === "1", internal: false, ambiguous: false, blocked: false, rotation: 0, ...extra });
@@ -50,6 +50,18 @@ test("the plan writes present screens only, and the colour only where allowed", 
   assert.deepEqual(absent(p, [screen("1"), screen("2")]), ["3"]);
   assert.deepEqual(plan(p, [screen("1", { ambiguous: true }), screen("2", { blocked: true })], {}), []);
   assert.equal(plan(p, [screen("1")], { "1": { color: true } }).length, 2);
+});
+
+test("a screen not connected is said once, apart, not counted again among the failures", () => {
+  const results = [
+    { screen: "1", setting: "brightness" as const, value: 65, error: null },
+    { screen: "2", setting: "brightness" as const, value: 45, error: "timeout" as const },
+    { screen: "3", setting: "brightness" as const, value: 20, error: "disconnected" as const },
+  ];
+  const o = outcome(results, ["3"]);
+  assert.equal(o.total, 2);
+  assert.deepEqual(o.failed.map((r) => r.screen), ["2"]);
+  assert.deepEqual(outcome(results, []).failed.map((r) => r.screen), ["2", "3"]);
 });
 
 test("only failures that may pass are tried again", () => {

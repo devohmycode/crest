@@ -18,9 +18,9 @@ export function levelOsd(who: string, setting: Setting, level: number, tr: Tr): 
   return { kind: "brightness", icon: "monitor", text: tr("{n} · {s} {p} %", { n: who, s: name, p }), tone: "normal", accent: setting === "volume" ? "blue" : "indigo", level: p };
 }
 
-/** A profile applied: its name, and how many writes failed. */
+/** A profile applied: its name, and how many writes failed. Nothing written at all (every screen absent) is no success either. */
 export function profileOsd(name: string, failed: number, total: number, tr: Tr): StatusAlert {
-  if (total > 0 && failed >= total) return { kind: "brightness", icon: "monitor", text: tr("{n} · nicht angewendet", { n: name }), tone: "warning" };
+  if (total === 0 || failed >= total) return { kind: "brightness", icon: "monitor", text: tr("{n} · nicht angewendet", { n: name }), tone: "warning" };
   if (failed > 0) return { kind: "brightness", icon: "monitor", text: tr("{n} · {f} von {t} fehlgeschlagen", { n: name, f: failed, t: total }), tone: "warning" };
   return { kind: "brightness", icon: "monitor", text: name, tone: "normal", accent: "indigo" };
 }

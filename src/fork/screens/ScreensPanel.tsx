@@ -13,7 +13,7 @@ import { screensApi, screensAvailable } from "./bridge";
 import { applyProfile, groupLevel, keepRotation, refusal, relinkGroup, retryProfile, rotate, setChoice, setGroupLevel, setLevel } from "./controller";
 import { errorText } from "./osd";
 import { ownOf } from "./prefs";
-import { retryable } from "./profiles";
+import { outcome, retryable } from "./profiles";
 import { loadChoices, readOnce, relist, screenName, screenPrefs, screensState, updateOwn, updatePrefs, type Reading } from "./store";
 import { choiceName, powersOff } from "./vcp";
 import type { ChoiceSetting, LevelSetting, Screen } from "./types";
@@ -210,7 +210,7 @@ function Report() {
   const state = screensState.use();
   const r = state.report;
   if (!r) return null;
-  const failed = r.results.filter((x) => x.error);
+  const { failed, total } = outcome(r.results, r.absent);
   if (!failed.length && !r.absent.length) return null;
   const name = (id: string) => {
     const at = state.screens.findIndex((s) => s.id === id);
@@ -220,7 +220,7 @@ function Report() {
     <div role="status" className="flex flex-col gap-1 rounded-[12px] bg-fill-1 px-3 py-2 text-caption material:rounded-[16px]">
       <span className="flex items-center gap-1.5 font-medium text-label">
         <Warning size={12} weight="fill" className="text-orange" />
-        {failed.length ? t("{p}: {f} von {t} nicht angewendet", { p: r.name, f: failed.length, t: r.results.length }) : r.name}
+        {failed.length ? t("{p}: {f} von {t} nicht angewendet", { p: r.name, f: failed.length, t: total }) : r.name}
       </span>
       {failed.map((f) => (
         <span key={`${f.screen}/${f.setting}`} className="text-label-3">

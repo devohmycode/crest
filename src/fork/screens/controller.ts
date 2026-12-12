@@ -17,7 +17,7 @@ import { answer } from "./cli";
 import { afterProfile, echoes, members, nudge, place, position, propagate, relink } from "./link";
 import { errorOsd, levelOsd, profileOsd } from "./osd";
 import { configOf, ownOf, permissions } from "./prefs";
-import { absent, plan, retryable, type ProfileScreen, type ProfileSetting, type Step, type StepResult } from "./profiles";
+import { absent, outcome, plan, retryable, type ProfileScreen, type ProfileSetting, type Step, type StepResult } from "./profiles";
 import { blend, dueAt, nextCheck } from "./schedule";
 import { shortcutKeys, type Target } from "./shortcuts";
 import { keysError, levelOf, relist, screenName, screenPrefs, screensState, setReading, updateOwn, updatePrefs, type Origin } from "./store";
@@ -243,8 +243,11 @@ export async function applyProfile(id: string, origin: Origin = "user"): Promise
   for (const st of steps) holdByHand(st.screen, st.setting, st.value);
   const results = [...await runSteps(steps, "profile"), ...skipped];
   profileSetGroup(results);
-  screensState.set((s) => ({ ...s, report: { profile: id, name: profile.name, results, absent: absent(profile, screens), at: Date.now() } }));
-  if (origin !== "user") osd(profileOsd(profile.name, results.filter((r) => r.error).length, results.length, t));
+  const gone = absent(profile, screens);
+  screensState.set((s) => ({ ...s, report: { profile: id, name: profile.name, results, absent: gone, at: Date.now() } }));
+  // The island counts the screens present; one not connected keeps its values in the profile (the panel says so apart).
+  const { failed, total } = outcome(results, gone);
+  if (origin !== "user") osd(profileOsd(profile.name, failed.length, total, t));
   return results;
 }
 
@@ -252,7 +255,7 @@ export async function applyProfile(id: string, origin: Origin = "user"): Promise
 export async function retryProfile(): Promise<void> {
   const report = screensState.get().report;
   if (!report) return;
-  const again = await runSteps(retryable(report.results), "profile");
+  const again = await runSteps(retryable(outcome(report.results, report.absent).failed), "profile");
   const results = report.results.map((r) => again.find((a) => a.screen === r.screen && a.setting === r.setting) ?? r);
   screensState.set((s) => ({ ...s, report: { ...report, results, at: Date.now() } }));
 }

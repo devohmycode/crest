@@ -152,6 +152,15 @@ export interface StepResult extends Step {
   error: ScreenError | null;
 }
 
+/**
+ * A profile's result as the panel and the island tell it: the failures on the screens present, out of their writes. A screen not
+ * connected is said once, apart (its values stay in the profile), not counted again as a failure.
+ */
+export function outcome(results: readonly StepResult[], absentIds: readonly string[]): { failed: StepResult[]; total: number } {
+  const present = results.filter((r) => !absentIds.includes(r.screen));
+  return { failed: present.filter((r) => r.error), total: present.length };
+}
+
 /** The steps to try again: only those that failed for a reason that may pass (not unsupported nor refused). */
 export function retryable(results: readonly StepResult[]): Step[] {
   return results.filter((r) => r.error && r.error !== "unsupported" && r.error !== "denied" && r.error !== "invalid").map(({ screen, setting, value }) => ({ screen, setting, value }));
