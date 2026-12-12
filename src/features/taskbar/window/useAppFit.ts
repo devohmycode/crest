@@ -39,8 +39,8 @@ export function useAppFit(
     const entries = (id: BarItem): FitEntry[] => {
       if (id === "apps") return [];
       if (id === "tray") return [...Array.from({ length: trayCount }, () => ({ id: "tray", w: slot, gives: "tray" as const })), { id: "tray-more", w: slot }];
-      // A bar on another monitor draws neither widgets nor tool buttons, nor Windows widgets; the clock with clockAll.
-      if ((isWidget(id) || isTool(id) || (isSys(id) && sysPrimaryOnly(id))) && !primary && !(id === "clock" && clockAll)) return [];
+      // Measure the local brightness widget and, with clockAll, the local clock on secondary bars too.
+      if ((isWidget(id) || isTool(id) || (isSys(id) && sysPrimaryOnly(id))) && !primary && id !== "screens" && !(id === "clock" && clockAll)) return [];
       const found = el.querySelectorAll<HTMLElement>(`[data-kind="${id}"]`);
       if (found.length) widths.current.set(id, [...found].reduce((n, x) => n + x.offsetWidth, 0));
       return [{ id, w: widths.current.get(id) ?? 0, gives: isWidget(id) || isTool(id) || isSys(id) ? "widget" : undefined }];

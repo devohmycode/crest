@@ -1,4 +1,4 @@
-# Builds the Microsoft Store package: crest.exe and crest-notify.exe from the `store` Cargo feature (no self-update, never
+# Builds the Microsoft Store package: the app and both console tools from the `store` Cargo feature (no self-update, never
 # portable, Start with Windows through the package's startup task), the logos and packaging/store/AppxManifest.xml, packed
 # unsigned into dist-store/Crest-<version>-<arch>.msix (outside dist/, which every frontend build empties) for Partner Center, which signs it.
 #   powershell -File scripts/store-package.ps1                # x64
@@ -111,7 +111,11 @@ function New-StorePackage([string]$PackageArch) {
     $stage = Join-Path $target "store-staging-$PackageArch"
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse }
     New-Item -ItemType Directory -Path $stage | Out-Null
-    foreach ($exe in 'crest.exe', 'holmlet-notify.exe') { Copy-Item -LiteralPath (Join-Path $target "$rustTarget\release\$exe") -Destination $stage }
+    # Keep the application filename declared by the Store manifest after Tauri's mainBinaryName rename.
+    $release = Join-Path $target "$rustTarget\release"
+    $main = if (Test-Path -LiteralPath (Join-Path $release 'Holmlet.exe')) { 'Holmlet.exe' } else { 'crest.exe' }
+    Copy-Item -LiteralPath (Join-Path $release $main) -Destination (Join-Path $stage 'crest.exe')
+    foreach ($exe in 'holmlet-notify.exe', 'holmlet-display.exe') { Copy-Item -LiteralPath (Join-Path $release $exe) -Destination $stage }
     # Where the Store build looks for it (resource_dir, the folder of crest.exe). ExtractToDirectory refuses entries outside it.
     $engineDir = Join-Path $stage "pomelo-engine\$engineVersion"
     [IO.Compression.ZipFile]::ExtractToDirectory($EngineArchive, $engineDir)

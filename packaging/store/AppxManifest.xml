@@ -65,11 +65,14 @@
         </uap:Extension>
         <!-- crest-notify (docs/notices.md) runs by name from any terminal. An extension of this app, not an app of its own:
              the Store refuses a second app without a Start menu entry. -->
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="crest-notify.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="holmlet-notify.exe" EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias desktop4:Subsystem="console">
             <uap5:ExecutionAlias Alias="crest-notify.exe" />
+            <uap5:ExecutionAlias Alias="holmlet-notify.exe" />
           </uap5:AppExecutionAlias>
         </uap5:Extension>
+        <!-- Windows allows one alias extension per application. The monitor CLI
+             ships next to the app and is invoked by its installed path. -->
       </Extensions>
     </Application>
   </Applications>

@@ -34,6 +34,7 @@ import { BRIGHTNESS_ROW, BrightnessTile, OutputList, VolumeTile, useBrightness, 
 import { awake, startAwake, stopAwake } from "./store";
 import { TILES } from "./parts";
 import { RecycleRow, useRecycle } from "./RecycleRow";
+import { ScreensButton } from "../../fork/screens/tab";
 
 /*
  *   14:32                                    ☀ 18°
@@ -89,7 +90,7 @@ export function OverviewView() {
         </div>
       )}
       {listOpen && <OutputList outputs={outputs} rows={rows} onPick={pick} />}
-      {bright !== null && <BrightnessTile level={bright} busy={busy} hold={hold} onLevel={setBright} />}
+      {bright !== null && <BrightnessTile level={bright} busy={busy} hold={hold} onLevel={setBright} more={<ScreensButton />} />}
       {quick && <QuickControls state={quick} reload={reloadQuick} powerButtons={overviewPowerButtons} />}
       {recycleOn && <RecycleRow bin={bin} reload={reloadBin} />}
       {quotes && <QuoteLine />}

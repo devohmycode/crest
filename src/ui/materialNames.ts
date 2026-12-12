@@ -282,6 +282,7 @@ export const REGULAR = [
   "MagnifyingGlass",
   "Microphone",
   "MicrophoneSlash",
+  "Monitor",
   "Moon",
   "Mouse",
   "MusicNote",

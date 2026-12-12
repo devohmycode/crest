@@ -933,12 +933,12 @@ unsafe extern "system" fn on_event(
 
 /// Builds the pipe's security descriptor: full access for this user's SID only, nobody else (not even administrators
 /// or other sessions of the same machine through the network, which reject_remote_clients refuses as well).
-struct Descriptor(windows::Win32::Security::PSECURITY_DESCRIPTOR);
+pub(crate) struct Descriptor(windows::Win32::Security::PSECURITY_DESCRIPTOR);
 // Safety: the descriptor is an immutable LocalAlloc block, only read by CreateNamedPipe and freed once on drop.
 unsafe impl Send for Descriptor {}
 
 impl Descriptor {
-    fn for_user(sid: &str) -> Option<Self> {
+    pub(crate) fn for_user(sid: &str) -> Option<Self> {
         use windows::Win32::Security::Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
         let mut sd = windows::Win32::Security::PSECURITY_DESCRIPTOR::default();
         let sddl = windows::core::HSTRING::from(format!("D:P(A;;GA;;;{sid})"));
@@ -956,7 +956,7 @@ impl Drop for Descriptor {
     }
 }
 
-fn create_pipe(name: &str, descriptor: &Descriptor, first: bool) -> std::io::Result<NamedPipeServer> {
+pub(crate) fn create_pipe(name: &str, descriptor: &Descriptor, first: bool) -> std::io::Result<NamedPipeServer> {
     use windows::Win32::Security::SECURITY_ATTRIBUTES;
     let mut attrs = SECURITY_ATTRIBUTES {
         nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
@@ -1044,7 +1044,7 @@ async fn pipe_server(app: AppHandle, generation: u64) {
 const MAX_SERVING: usize = 12;
 
 /// The logon session of the process at the other end of the pipe.
-fn client_session(pipe: &NamedPipeServer) -> Option<u32> {
+pub(crate) fn client_session(pipe: &NamedPipeServer) -> Option<u32> {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Pipes::GetNamedPipeClientSessionId;

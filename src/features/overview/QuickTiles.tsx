@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Check, Headphones, SpeakerHifi, SpeakerHigh, SpeakerLow, SpeakerNone, SpeakerSimpleHigh, SpeakerSimpleSlash, Sun, SunDim } from "../../ui/iconset";
 import { isMac } from "../../platform/native";
@@ -134,7 +134,7 @@ export const BRIGHTNESS_ROW = 50;
 
 /** The calling window's monitor brightness, 0..100. A drag sends one write at a time and then the latest level: DDC/CI answers slowly. */
 /** `busy`: a drag is under way. `hold`: until when `useBrightness`'s poll must not overwrite the level (writes in flight, plus a second). */
-export function BrightnessTile({ level, busy, hold, onLevel }: { level: number; busy: { current: boolean }; hold: { current: number }; onLevel: (percent: number) => void }) {
+export function BrightnessTile({ level, busy, hold, onLevel, more }: { level: number; busy: { current: boolean }; hold: { current: number }; onLevel: (percent: number) => void; more?: ReactNode }) {
   const sunHue = useHue("amber");
   const track = useRef<HTMLDivElement>(null);
   const sending = useRef(false);
@@ -211,6 +211,7 @@ export function BrightnessTile({ level, busy, hold, onLevel }: { level: number; 
         />
       </div>
       <span className="tabular w-8 shrink-0 text-end text-caption font-semibold text-label-2">{level}</span>
+      {more}
     </div>
   );
 }

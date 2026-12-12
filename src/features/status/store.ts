@@ -37,6 +37,9 @@ export const powerState = createStore<PowerState | null>(null);
 
 let started = false;
 
+/** Shows an alert made elsewhere (Holmlet's screens, src/fork/screens) by the same rules, while `on`; false when it was dropped. */
+export let showStatusAlert: (alert: StatusAlert, on: boolean) => boolean = () => false;
+
 /** Listens to sysevents.rs from the seed on and turns each change into an alert by the rules in status.ts. */
 export function startStatusWatch() {
   if (started) return;
@@ -65,6 +68,7 @@ export function startStatusWatch() {
     }, STATUS.showMs);
     return true;
   };
+  showStatusAlert = show;
   // The command and the event may both deliver it, and the command can return a partial one while sysevents.rs still registers.
   const seed = (s: StatusSeed) => {
     if (s.power && !power) powerAlert(null, s.power, low, t);

@@ -8,6 +8,8 @@ mod backup;
 mod banners;
 #[cfg(windows)]
 mod brightness;
+#[cfg(windows)]
+use brightness::screens as screen_settings;
 mod browser_search;
 mod calendar;
 #[cfg(windows)]
@@ -176,6 +178,7 @@ pub(crate) fn own_page(url: &tauri::Url) -> bool {
 /// What the settings window may not call: commands that act on the window calling them (its hit zone, its focus, its
 /// glass) or apply the settings to the system. The notch applies what the settings window saves, so only it does that.
 const SETTINGS_DENIED: &[&str] = &[
+    "screen_configure", "screen_reply", "screen_shortcuts",
     "display_apply", "keyboard_focus", "set_hit_rect", "set_pet_rect", "set_pinned", "set_passthrough", "notch_pointer", "memory_low", "hotkeys_apply",
     "launcher_shortcuts", "launcher_add_file", "clipboard_mode", "tray_texts", "media_pin", "status_configure", "status_bar", "notices_configure",
     "notices_banners", "notices_sounds", "discord_configure", "downloads_configure", "sharing_hide", "keep_awake_set",
@@ -225,6 +228,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "media_get", "media_control", "media_open_source", "media_sources", "mixer_list", "volume_get", "mixer_set", "volume_set",
     "lyrics_romanize", "translate_file",
     "audio_outputs", "audio_set_output", "brightness_get", "brightness_set", "focus_get", "focus_set", "quick_get", "quick_radio",
+    "screen_current", "screen_list", "screen_get", "screen_choices",
     "quick_dark", "quick_night_light", "mic_mute", "quick_power", "web_search", "web_search_browser",
     "taskbar_wifi_scan", "taskbar_wifi_allow", "taskbar_wifi_focus", "taskbar_wifi_connect", "taskbar_wifi_disconnect", "taskbar_wifi_cancel", "taskbar_bt_devices",
     "taskbar_preview", "taskbar_buttons", "taskbar_pin_window", "taskbar_launch_window", "taskbar_reveal", "taskbar_input", "taskbar_app_volume",
@@ -665,6 +669,32 @@ pub fn run() {
             brightness::brightness_get,
             #[cfg(windows)]
             brightness::brightness_set,
+            #[cfg(windows)]
+            screen_settings::screen_list,
+            #[cfg(windows)]
+            screen_settings::screen_current,
+            #[cfg(windows)]
+            screen_settings::screen_configure,
+            #[cfg(windows)]
+            screen_settings::screen_get,
+            #[cfg(windows)]
+            screen_settings::screen_set,
+            #[cfg(windows)]
+            screen_settings::screen_probe,
+            #[cfg(windows)]
+            screen_settings::screen_choices,
+            #[cfg(windows)]
+            screen_settings::screen_clear_block,
+            #[cfg(windows)]
+            screen_settings::screen_confirm_rotation,
+            #[cfg(windows)]
+            screen_settings::desktop::screen_identify,
+            #[cfg(windows)]
+            screen_settings::desktop::screen_context,
+            #[cfg(windows)]
+            screen_settings::desktop::screen_shortcuts,
+            #[cfg(windows)]
+            screen_settings::cli::screen_reply,
             #[cfg(target_os = "macos")]
             macos::brightness::brightness_get,
             #[cfg(target_os = "macos")]
@@ -1117,6 +1147,8 @@ pub fn run() {
             #[cfg(windows)]
             sysevents::spawn(app.handle().clone());
             #[cfg(windows)]
+            screen_settings::init(app.handle().clone());
+            #[cfg(windows)]
             brightness::spawn(app.handle().clone());
             accent::watch(app.handle().clone());
             // A run that ended without restoring the Windows indicator (and whose guard was ended with it) is cleaned up here.
@@ -1509,6 +1541,12 @@ fn build_tray(app: &App) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
+            #[cfg(windows)]
+            match &event {
+                TrayIconEvent::Enter { rect, .. } | TrayIconEvent::Move { rect, .. } => screen_settings::desktop::hover(Some(rect)),
+                TrayIconEvent::Leave { .. } => screen_settings::desktop::hover(None),
+                _ => {}
+            }
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
                 shell::open(tray.app_handle(), None);
             }
