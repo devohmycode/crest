@@ -33,7 +33,7 @@ export interface RustReading {
  * The CPU time between two counts, in ms: from cycles when the rate is known, exact over any span, else from the time Windows
  * charges by whole clock ticks (15.6 ms), which a light task's second rounds to 0 or 15.6.
  */
-function cpuSpent(before: { cpuMs: number; cycles: number } | undefined, after: { cpuMs: number; cycles: number }, cyclesPerMs: number): number {
+export function cpuSpent(before: { cpuMs: number; cycles: number } | undefined, after: { cpuMs: number; cycles: number }, cyclesPerMs: number): number {
   if (cyclesPerMs > 0) return Math.max(0, after.cycles - (before?.cycles ?? 0)) / cyclesPerMs;
   return Math.max(0, after.cpuMs - (before?.cpuMs ?? 0));
 }

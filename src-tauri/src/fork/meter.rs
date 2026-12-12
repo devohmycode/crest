@@ -47,10 +47,15 @@ pub fn task(name: &'static str) {
     let _ = name;
 }
 
-/// The command handler, wrapped: counts and times every command, and answers `READ` itself.
+/// The command handler, wrapped: counts and times every command, and answers `READ` and the Resources page's reading
+/// (resources.rs) itself.
 pub fn command(invoke: Invoke, handler: fn(Invoke) -> bool) -> bool {
     if invoke.message.command() == READ {
         invoke.resolver.resolve(read());
+        return true;
+    }
+    if invoke.message.command() == super::resources::READ {
+        invoke.resolver.resolve(super::resources::read());
         return true;
     }
     let name = invoke.message.command().to_owned();
@@ -84,6 +89,13 @@ pub struct Reading {
     gpus: Vec<(String, String)>,
 }
 
+impl Reading {
+    /// The ids of the app's process and of every process it started.
+    pub(crate) fn pids(&self) -> Vec<u32> {
+        self.processes.iter().map(|p| p.pid).collect()
+    }
+}
+
 // Filled on Windows only.
 #[cfg_attr(not(windows), allow(dead_code))]
 #[derive(Serialize)]
@@ -108,7 +120,8 @@ pub struct ProcessReading {
     parent: u32,
     name: String,
     /// What the process is to the app: "app" for its own, WebView2's "browser", "renderer", "gpu-process",
-    /// "utility NetworkService"…, from its command line; empty for the tools the app runs.
+    /// "utility NetworkService"…, a guard's flag ("taskbar-guard", "osd-guard"), from its command line; empty for the tools
+    /// the app runs.
     role: String,
     cpu_ms: f64,
     cycles: u64,
@@ -273,9 +286,11 @@ mod windows_side {
     }
 
     /// What a process started by the app is, from its command line: WebView2's process type (`--type=`, with the
-    /// service of a utility process), "browser" for WebView2's main process, or empty.
+    /// service of a utility process), "browser" for WebView2's main process, a guard's flag (the app's own exe started with
+    /// `--taskbar-guard` or `--osd-guard`, main.rs), or empty.
     pub(super) fn role_of(name: &str, command_line: &str) -> String {
         let arg = |key: &str| command_line.split_whitespace().find_map(|a| a.trim_matches('"').strip_prefix(key).map(str::to_owned));
+        let guard = || command_line.split_whitespace().find_map(|a| a.strip_prefix("--").filter(|flag| flag.ends_with("-guard")).map(str::to_owned));
         match arg("--type=") {
             Some(kind) if kind == "utility" => match arg("--utility-sub-type=") {
                 Some(sub) => format!("utility {}", sub.rsplit('.').next().unwrap_or(&sub)),
@@ -283,7 +298,7 @@ mod windows_side {
             },
             Some(kind) => kind,
             None if name.eq_ignore_ascii_case("msedgewebview2.exe") => "browser".to_owned(),
-            None => String::new(),
+            None => guard().unwrap_or_default(),
         }
     }
 
@@ -565,6 +580,8 @@ mod tests {
             "utility NetworkService"
         );
         assert_eq!(role_of("agy.exe", "agy -p /usage"), "");
+        assert_eq!(role_of("Holmlet.exe", r#""C:\Apps\Holmlet\Holmlet.exe" --taskbar-guard 4242"#), "taskbar-guard");
+        assert_eq!(role_of("Holmlet.exe", r#""C:\Apps\Holmlet\Holmlet.exe" --osd-guard 4242"#), "osd-guard");
     }
 
     #[test]

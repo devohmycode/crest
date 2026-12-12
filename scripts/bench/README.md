@@ -30,7 +30,7 @@ Each scenario runs five times (`--runs`); the result keeps every run and the med
 `src-tauri/target/bench/results/<date>.json`. `--only idle,music` runs some of them, and `--reference` also writes the
 result to `scripts/bench/reference.json`.
 
-Metrics, per run: CPU as a share of one core (from CPU cycles, for the whole app and by process role: the app, WebView2's
+Metrics, per run: CPU as a share of one core (from CPU cycles, for the whole app and by process role: the app, its guards, WebView2's
 browser, renderer, GPU and utility processes) and by task (`task.<name>`, the app's named threads); wake-ups per second, in all and by task
 (`task.<name>.wakeupsPerSecond`);
 private working set in MB, in all and by role; for the notch page (and the bar's in taskbar-30): frame times while

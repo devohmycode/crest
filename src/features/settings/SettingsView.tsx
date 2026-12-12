@@ -120,7 +120,7 @@ import { HUE_PILL } from "../themes/themes";
 import { ClipboardSettings } from "../clipboard/ClipboardSettings";
 import { TranslateSettings } from "../translate/TranslateSettings";
 import { NotesSettings } from "../notes/NotesSettings";
-import { ResourcesSettings } from "./ResourcesSettings";
+import { ResourcesSettings } from "../../fork/resources/ResourcesSettings";
 import { TaskbarApps, TaskbarGeneral, TaskbarItems, TaskbarLook, useTaskbarShown } from "../taskbar/TaskbarSettings";
 import { WidgetsPage } from "../taskbar/WidgetsPage";
 import { PomeloMain, PomeloSchemaPage } from "../pomelo/PomeloSettings";

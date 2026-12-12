@@ -398,6 +398,7 @@ fn other_trays() -> Vec<isize> {
 }
 
 unsafe fn run(ready: Sender<u32>) {
+    crate::fork::meter::task("taskbar.tray");
     unsafe {
         let mut msg = MSG::default();
         // The thread's queue, before `stop` can post to it.
