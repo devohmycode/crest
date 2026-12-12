@@ -433,7 +433,7 @@ function KeyBox({ name, value, onChange }: { name: string; value: string; onChan
       }}
       className={`pressable flex h-7 min-w-24 items-center justify-center gap-1 rounded-[8px] px-2 text-caption outline-none focus-visible:ring-1 focus-visible:ring-label-3 ${recording ? "bg-secondary-container text-on-secondary-container ring-1 ring-label-3" : "bg-fill-2 text-label-2"}`}
     >
-      {recording ? t("Kombination drücken …") : caps.length ? caps.map((k, i) => <kbd key={i} className="rounded-[5px] bg-fill-2 px-1.5 py-0.5 font-sans text-caption">{k}</kbd>) : <span className="text-label-3">{t("Nicht gesetzt")}</span>}
+      {recording ? t("Kombination drücken …") : caps.length ? caps.map((k, i) => <kbd key={i} className="rounded-[5px] bg-fill-2 px-1.5 py-0.5 font-sans text-caption material:rounded-[8px] material:bg-fill-3 material:border-b-2 material:border-separator material:font-semibold">{k}</kbd>) : <span className="text-label-3">{t("Nicht gesetzt")}</span>}
     </button>
   );
 }

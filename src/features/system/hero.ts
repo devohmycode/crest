@@ -78,6 +78,7 @@ export const MARKS: Record<string, readonly [lobes: number, amplitude: number]> 
   notices: [11, 0.07],
   plugins: [6, 0.12],
   resources: [4, 0.11],
+  screens: [7, 0.1],
   taskbar: [9, 0.07],
   "taskbar-items": [5, 0.1],
   "taskbar-widgets": [8, 0.11],

@@ -47,6 +47,7 @@ import { clockPart, timePart } from "./TimeFaces";
 import { RING_FACE, TimerRing } from "./TimerRing";
 import { unreadPart } from "./UnreadFaces";
 import { useWall, wallpaperPart } from "./WallpaperFace";
+import { screensPart } from "../../../fork/screens/BarFace";
 import { WEATHER_ICON, WeatherCondition, WeatherHours, WeatherIcon, conditionWidth, hoursWidth, weatherPart } from "./WeatherFaces";
 
 /**
@@ -218,6 +219,8 @@ function part(id: PartId, ctx: WidgetContext): Body | null {
       return dayPart(id, ctx);
     case "wallpaper":
       return wallpaperPart(ctx);
+    case "screens":
+      return screensPart(ctx);
   }
 }
 
@@ -282,6 +285,7 @@ const SLICES: Record<PartId, (keyof BarFeed)[]> = {
   wallpaper: [],
   revenue: ["revenue"],
   cloudflare: ["cloudflare"],
+  screens: [],
 };
 
 /**
