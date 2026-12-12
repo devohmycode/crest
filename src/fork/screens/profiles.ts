@@ -124,16 +124,18 @@ export interface Step {
  * The writes a profile asks for, screen by screen: only screens present and not blocked, not ambiguous unless associated, and the
  * colour only where it is allowed. Absent screens are simply not written: the profile keeps them.
  */
-export function plan(profile: Profile, screens: readonly Screen[], perms: Record<string, ScreenPermission>): Step[] {
+export function plan(profile: Profile, screens: readonly Screen[], perms: Record<string, ScreenPermission>, skipped?: StepResult[]): Step[] {
   const steps: Step[] = [];
-  for (const s of screens) {
-    const own = profile.screens[s.id];
-    const perm = perms[s.id] ?? {};
-    if (!own || s.blocked || perm.exclude || (s.ambiguous && !perm.associated)) continue;
+  for (const [screen, own] of Object.entries(profile.screens)) {
+    const s = screens.find((candidate) => candidate.id === screen);
+    const perm = perms[screen] ?? {};
+    const refused = !s ? "disconnected" : s.blocked || perm.exclude ? "denied" : s.ambiguous && !perm.associated ? "ambiguous" : null;
     for (const setting of PROFILE_SETTINGS) {
       const value = own[setting];
-      if (value === undefined || (setting === "color" && !perm.color)) continue;
-      steps.push({ screen: s.id, setting, value });
+      if (value === undefined) continue;
+      const error = refused ?? (setting === "color" && !perm.color ? "denied" : null);
+      if (error) skipped?.push({ screen, setting, value, error });
+      else steps.push({ screen, setting, value });
     }
   }
   return steps;

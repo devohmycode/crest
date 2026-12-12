@@ -842,8 +842,8 @@ export function TaskbarWindow() {
       ];
     }
     if (isWidget(id)) {
-      // The clock alone may show on the other bars; it draws from the local time, not from the notch's feed.
-      if (!primary && !(id === "clock" && s.taskbar.clockAll)) return null;
+      // The clock and screen level have local sources on each monitor.
+      if (!primary && id !== "screens" && !(id === "clock" && s.taskbar.clockAll)) return null;
       // The clock's Time and weather and the date's week, whose weather opens Weather on the main bar (clickWidget).
       const tool = widgetTool(id), own = widgetPanel(id), split = primary && weatherWanted([id], s.taskbar.variants);
       return (

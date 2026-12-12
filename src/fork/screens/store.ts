@@ -80,10 +80,13 @@ export function setReading(id: string, setting: Setting, reading: Reading) {
 
 export const levelOf = (id: string, setting: Setting): number | null => screensState.get().values[id]?.[setting]?.value ?? null;
 
+let inventory = 0;
 /** Lists the screens again (the Refresh button, a change of monitors): levels of screens gone are forgotten. */
 export async function relist(): Promise<Screen[]> {
+  const generation = ++inventory;
   screensState.set((s) => ({ ...s, listing: true }));
   const screens = await screensApi.list().catch(() => [] as Screen[]);
+  if (generation !== inventory) return screensState.get().screens;
   screensState.set((s) => {
     const keep = new Set(screens.map((x) => x.id));
     const values = Object.fromEntries(Object.entries(s.values).filter(([id]) => keep.has(id)));
@@ -94,11 +97,14 @@ export async function relist(): Promise<Screen[]> {
 
 /** Reads one setting of one screen once (the panel as it opens, a card unfolded), never on a timer. */
 export async function readOnce(id: string, setting: Setting): Promise<void> {
+  const before = screensState.get().values[id]?.[setting];
+  const generation = inventory;
+  const current = () => generation === inventory && screensState.get().values[id]?.[setting] === before;
   try {
     const value = await screensApi.get(id, setting);
-    setReading(id, setting, { value, error: null, origin: "read", at: Date.now() });
+    if (current()) setReading(id, setting, { value, error: null, origin: "read", at: Date.now() });
   } catch (e) {
-    setReading(id, setting, { value: levelOf(id, setting), error: screenError(e), origin: "read", at: Date.now() });
+    if (current()) setReading(id, setting, { value: levelOf(id, setting), error: screenError(e), origin: "read", at: Date.now() });
   }
 }
 

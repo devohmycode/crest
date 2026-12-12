@@ -12,6 +12,9 @@
 //!   outside Crest (Windows' slider or the brightness keys on the panel, a monitor's buttons while DDC/CI is read) moves the
 //!   other screens to the same level (`follow`, #134).
 
+#[path = "fork/screens/mod.rs"]
+pub(crate) mod screens;
+
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -97,7 +100,11 @@ fn run(app: AppHandle) {
                     panel = Some(level);
                     if !quiet() {
                         crate::sysevents::emit_level(&app, "brightness", level, false);
-                        if ALL.load(Ordering::Relaxed) {
+                        if screens::enabled() {
+                            if let Some(own) = monitors().into_iter().find(|&m| unsafe { is_panel(m) }) {
+                                screens::external(own.0 as isize, level);
+                            }
+                        } else if ALL.load(Ordering::Relaxed) {
                             if let Some(own) = monitors().into_iter().find(|&m| unsafe { is_panel(m) }) {
                                 unsafe { follow(level, own.0 as isize, &mut panel, &mut external) };
                             }
@@ -119,7 +126,8 @@ fn run(app: AppHandle) {
         next_poll = Instant::now() + POLL;
         // Off, or the screen is off or just came back (standby.rs): no DDC/CI while the graphics driver powers the
         // outputs down or up. The first reading after it becomes the new baseline, so waking never alerts.
-        if !DDC.load(Ordering::Relaxed) || crate::standby::settling() {
+        let linked = screens::enabled() && ALL.load(Ordering::Relaxed);
+        if (!DDC.load(Ordering::Relaxed) && !linked) || crate::standby::settling() {
             external.clear();
             fails.clear();
             continue;
@@ -135,7 +143,11 @@ fn run(app: AppHandle) {
         for (key, level) in &now {
             if !quiet && external.get(key).is_some_and(|before| before != level) {
                 crate::sysevents::emit_level(&app, "brightness", *level, false);
-                moved = Some((key.0, *level));
+                if screens::enabled() {
+                    screens::external(key.0, *level);
+                } else {
+                    moved = Some((key.0, *level));
+                }
             }
         }
         if let Some((from, level)) = moved.filter(|_| ALL.load(Ordering::Relaxed)) {
@@ -203,6 +215,7 @@ unsafe fn prop_u8(object: &IWbemClassObject, name: PCWSTR) -> Option<u8> {
 
 /// The brightness of every external monitor that answers over DDC/CI, keyed by its display handle and index on it.
 unsafe fn external_levels(fails: &mut HashMap<(isize, usize), u8>) -> HashMap<(isize, usize), u8> {
+    if screens::managed() { return screens::poll(); }
     let mut out = HashMap::new();
     unsafe {
         for monitor in monitors() {
@@ -262,10 +275,10 @@ fn notch_monitor(window: &tauri::WebviewWindow) -> Option<isize> {
 /// Runs `job` on a thread of its own with COM, off the command thread (a DDC/CI call can take a tenth of a second).
 async fn on_com_thread<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        unsafe {
-            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        }
-        job()
+        let initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+        let result = job();
+        if initialized { unsafe { windows::Win32::System::Com::CoUninitialize() } }
+        result
     })
     .await
     .map_err(|e| e.to_string())
@@ -276,6 +289,7 @@ async fn on_com_thread<T: Send + 'static>(job: impl FnOnce() -> T + Send + 'stat
 pub async fn brightness_get(window: tauri::WebviewWindow) -> Option<u8> {
     let monitor = notch_monitor(&window)?;
     on_com_thread(move || unsafe {
+        if screens::managed() { return screens::legacy(monitor, None); }
         let monitor = HMONITOR(monitor as _);
         let ddc = if is_panel(monitor) { None } else { ddc_level(monitor) };
         ddc.or_else(|| panel(monitor).and_then(|(services, name)| panel_level(&services, &name)))
@@ -292,7 +306,7 @@ pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8, all: bool
     let percent = percent.min(100);
     *QUIET_UNTIL.lock().unwrap() = Some(Instant::now() + QUIET);
     let done = on_com_thread(move || {
-        let others: Vec<isize> = if all { monitors().iter().map(|m| m.0 as isize).collect() } else { Vec::new() };
+        let others: Vec<isize> = if all && !screens::enabled() { monitors().iter().map(|m| m.0 as isize).collect() } else { Vec::new() };
         !write(own, &others, true, percent).is_empty()
     })
     .await?;
@@ -307,6 +321,8 @@ pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8, all: bool
 
 /// One monitor to `percent`: DDC/CI for an external one, else its laptop panel through WMI.
 unsafe fn set_monitor(monitor: HMONITOR, percent: u8) -> bool {
+    if crate::standby::settling() { return false; }
+    if screens::managed() { return screens::legacy(monitor.0 as isize, Some(percent)).is_some(); }
     unsafe {
         match if is_panel(monitor) { None } else { ddc_set(monitor, percent) } {
             Some(done) => done,
@@ -383,6 +399,7 @@ unsafe fn ddc_set(monitor: HMONITOR, percent: u8) -> Option<bool> {
             for m in list {
                 if let Some((min, _, max)) = ddc_answer(m.hPhysicalMonitor) {
                     answered = true;
+                    if crate::standby::settling() { return None; }
                     done |= SetMonitorBrightness(m.hPhysicalMonitor, ddc_value(min, max, percent)) != 0;
                 }
             }
@@ -392,9 +409,10 @@ unsafe fn ddc_set(monitor: HMONITOR, percent: u8) -> Option<bool> {
     }
 }
 
-/// A laptop's own panel: internal, embedded DisplayPort (eDP) or embedded UDI.
+/// A laptop's own panel: internal, LVDS, embedded DisplayPort (eDP) or embedded UDI.
 pub(crate) fn embedded(tech: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> bool {
-    tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED
+    tech == windows::Win32::Devices::Display::DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS
+        || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED
 }
 
 /// Whether a monitor shows a laptop's own panel, from the output technology of its display paths. DDC/CI there runs
@@ -492,19 +510,24 @@ unsafe fn panel_set(services: &IWbemServices, name: &str, percent: u8) -> window
 unsafe fn physical<T>(monitor: HMONITOR, f: impl FnOnce(&[PHYSICAL_MONITOR]) -> T) -> Option<T> {
     unsafe {
         let mut count = 0;
-        if GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count).is_err() || count == 0 {
+        if GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, &mut count).is_err() || count == 0 || (screens::managed() && count != 1) {
             return None;
         }
         let mut list = vec![PHYSICAL_MONITOR::default(); count as usize];
         GetPhysicalMonitorsFromHMONITOR(monitor, &mut list).ok()?;
-        let out = f(&list);
-        let _ = DestroyPhysicalMonitors(&list);
-        Some(out)
+        struct Owned(Vec<PHYSICAL_MONITOR>);
+        impl Drop for Owned {
+            fn drop(&mut self) {
+                unsafe { let _ = DestroyPhysicalMonitors(&self.0); }
+            }
+        }
+        Some(f(&Owned(list).0))
     }
 }
 
 unsafe fn ddc_reading(handle: HANDLE) -> Option<(u32, u32, u32)> {
     let (mut min, mut cur, mut max) = (0, 0, 0);
+    if crate::standby::settling() { return None; }
     (unsafe { GetMonitorBrightness(handle, &mut min, &mut cur, &mut max) } != 0 && max > min).then_some((min, cur, max))
 }
 

@@ -3,11 +3,12 @@
 // (ProfileSettings.tsx). Works in the settings window, which lists the screens itself.
 
 import { useEffect, useState } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { t } from "../../i18n";
 import { isNative, settingsWindow } from "../../platform/native";
 import { navigate } from "../../notch/nav";
 import { Button, Group, Row, Select, Switch, TextField } from "../../ui/controls";
-import { screensApi, screensAvailable } from "./bridge";
+import { onScreens, screensApi, screensAvailable } from "./bridge";
 import { DELAYS, ownOf, resetOwn, type ScreenOwn } from "./prefs";
 import { relist, screenName, screenPrefs, screensState, updateOwn, updatePrefs } from "./store";
 import { choiceName } from "./vcp";
@@ -20,7 +21,11 @@ export function ScreensSettings() {
   const prefs = screenPrefs.use();
   const state = screensState.use();
   useEffect(() => {
-    if (screensAvailable && prefs.enabled) void relist();
+    if (!screensAvailable || !prefs.enabled) return;
+    void relist();
+    if (isNative && getCurrentWindow().label === "settings") {
+      return onScreens({ topology: () => void relist() });
+    }
   }, [prefs.enabled]);
   if (!screensAvailable) return null;
   return (
@@ -98,7 +103,7 @@ function ScreenGroup({ screen, index }: { screen: Screen; index: number }) {
           <Button onClick={() => set({ associated: !own.associated })}>{own.associated ? t("Zuordnung aufheben") : t("Diesem Monitor zuordnen")}</Button>
         </Row>
       )}
-      {screen.blocked && !own.exclude && (
+      {screen.interrupted && !own.exclude && (
         <Row label={t("Gesperrt")} hint={t("Eine Analyse wurde unterbrochen (Absturz oder Neustart). Bis zur Freigabe bekommt der Monitor keine Anfrage.")}>
           <Button onClick={() => void screensApi.clearBlock(screen.id).then(() => relist())}>{t("Freigeben")}</Button>
         </Row>

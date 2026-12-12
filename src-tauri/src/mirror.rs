@@ -166,6 +166,7 @@ fn run(app: AppHandle, rx: Receiver<()>) {
             // No monitor at all is Windows not answering, not every monitor gone: it changes nothing, and the next reading is
             // compared with the last good one.
             if !screens.is_empty() && !now.is_empty() && now != screens {
+                crate::screen_settings::changed();
                 if let Some(window) = app.get_webview_window("notch") {
                     let _ = display::place(&window, &app.state::<DisplayState>());
                 }

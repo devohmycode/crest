@@ -30,13 +30,14 @@ export async function answer(req: CliRequest, work: CliWork, toError: (e: unknow
       case "apply-profile": {
         if (!req.id) return fail("invalid");
         const results = await work.apply(req.id);
-        if (!results) return fail("invalid");
+        if (!results?.length) return fail("invalid");
         const failed = results.filter((r) => r.error).length;
         // A partial result is an answer with its failures, which the companion reports apart from a refusal.
         return { request: req.request, result: { results, partial: failed > 0 && failed < results.length }, error: results.length && failed === results.length ? "failed" : null };
       }
       case "set": {
-        if (!req.id || !req.setting || !SETTINGS.includes(req.setting) || typeof req.value !== "number" || !Number.isFinite(req.value)) return fail("invalid");
+        if (!req.id || !req.setting || !SETTINGS.includes(req.setting) || typeof req.value !== "number" || !Number.isInteger(req.value)) return fail("invalid");
+        if (req.value < 0 || req.value > 65535 || (["brightness", "contrast", "volume"].includes(req.setting) && req.value > 100)) return fail("invalid");
         const value = await work.set(req.id, req.setting as Setting, req.value, req.confirm === true);
         return done({ id: req.id, setting: req.setting, value });
       }

@@ -25,3 +25,13 @@ test("a change on a screen goes through the same work as one by hand, and its re
   assert.equal((await answer({ request: 6, op: "set", id: "b", setting: "gamma", value: 1 }, work(), screenError)).error, "invalid");
   assert.equal((await answer({ request: 7, op: "dance" }, work(), screenError)).error, "unsupported");
 });
+
+test("an invalid level never reaches the linked group, and an empty profile cannot signal success", async () => {
+  let writes = 0;
+  const handlers = work({ apply: async () => [], set: async () => ++writes });
+  for (const value of [-1, 101, 2.5, Infinity]) {
+    assert.equal((await answer({ request: 8, op: "set", id: "a", setting: "brightness", value }, handlers, screenError)).error, "invalid");
+  }
+  assert.equal(writes, 0);
+  assert.equal((await answer({ request: 9, op: "apply-profile", id: "p1" }, handlers, screenError)).error, "invalid");
+});

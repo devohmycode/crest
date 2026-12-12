@@ -119,6 +119,9 @@ function follow(driver: string, value: number) {
 
 /** A change made by hand on one screen (the panel, a script, a shortcut aimed at it): held against the rules, followed by the group. */
 export function setLevel(id: string, setting: LevelSetting, value: number, origin: Origin = "user"): Promise<number> {
+  const refused = refusal(id, setting);
+  if (refused) return Promise.reject(refused);
+  if (!Number.isFinite(value) || value < 0 || value > 100) return Promise.reject("invalid");
   holdByHand(id, setting, value);
   if (setting === "brightness") follow(id, value);
   return writeLevel(id, setting, value, origin);
@@ -235,9 +238,10 @@ export async function applyProfile(id: string, origin: Origin = "user"): Promise
   const profile = prefs.profiles.find((p) => p.id === id);
   if (!profile) return null;
   const screens = screensState.get().screens;
-  const steps = plan(profile, screens, permissions(prefs));
+  const skipped: StepResult[] = [];
+  const steps = plan(profile, screens, permissions(prefs), skipped);
   for (const st of steps) holdByHand(st.screen, st.setting, st.value);
-  const results = await runSteps(steps, "profile");
+  const results = [...await runSteps(steps, "profile"), ...skipped];
   profileSetGroup(results);
   screensState.set((s) => ({ ...s, report: { profile: id, name: profile.name, results, absent: absent(profile, screens), at: Date.now() } }));
   if (origin !== "user") osd(profileOsd(profile.name, results.filter((r) => r.error).length, results.length, t));
@@ -545,7 +549,11 @@ export function startScreens() {
   settings.subscribe(sync);
   systemDark.subscribe(evaluate);
   onScreens({
-    topology: () => void relist().then(evaluate),
+    topology: () => {
+      if (!screenPrefs.get().enabled) return;
+      asked.clear();
+      void relist().then(evaluate);
+    },
     changed: (e) => setReading(e.id, e.setting, { value: e.value, error: null, origin: screensState.get().values[e.id]?.[e.setting]?.origin ?? "read", at: Date.now() }),
     external: (e) => screenPrefs.get().enabled && outside(e, false),
     manual: (e) => screenPrefs.get().enabled && outside(e, true),

@@ -13,6 +13,7 @@ import { screensApi, screensAvailable } from "./bridge";
 import { applyProfile, groupLevel, keepRotation, refusal, relinkGroup, retryProfile, rotate, setChoice, setGroupLevel, setLevel } from "./controller";
 import { errorText } from "./osd";
 import { ownOf } from "./prefs";
+import { retryable } from "./profiles";
 import { loadChoices, readOnce, relist, screenName, screenPrefs, screensState, updateOwn, updatePrefs, type Reading } from "./store";
 import { choiceName, powersOff } from "./vcp";
 import type { ChoiceSetting, LevelSetting, Screen } from "./types";
@@ -25,13 +26,10 @@ export function ScreensPanel() {
   const link = settings.use().display.brightnessAll;
   const [open, setOpen] = useState<string | null>(null);
 
-  // The screens and their brightness, once as the panel opens.
+  // The cards read their own levels, including after a reconnect or an exclusion change.
   useEffect(() => {
-    if (!screensAvailable || !prefs.enabled) return;
-    void (async () => {
-      const list = screensState.get().listed ? screensState.get().screens : await relist();
-      for (const s of list) if (!ownOf(screenPrefs.get(), s.id).hidden && refusal(s.id, "brightness") === null) void readOnce(s.id, "brightness");
-    })();
+    const state = screensState.get();
+    if (screensAvailable && prefs.enabled && !state.listed && !state.listing) void relist();
   }, [prefs.enabled]);
 
   if (!screensAvailable) return <Empty icon={Monitor} title={t("Bildschirme lassen sich hier nicht einstellen")} text={t("Diese Einstellungen gibt es nur unter Windows.")} />;
@@ -133,7 +131,7 @@ function GroupSlider() {
   if (level === null) return null;
   return (
     <div className="flex w-full items-center gap-2">
-      <span className="w-24 shrink-0 truncate text-caption text-label-3">{t("Verknüpfte Bildschirme")}</span>
+      <span className="w-[30%] max-w-32 shrink-0 text-caption leading-tight text-label-2 [overflow-wrap:anywhere]">{t("Verknüpfte Bildschirme")}</span>
       <div className="min-w-0 flex-1" dir="ltr">
         <Slider
           label={`${t("Verknüpfte Bildschirme")} · ${t("Helligkeit")}`}
@@ -230,12 +228,10 @@ function Report() {
         </span>
       ))}
       {r.absent.length > 0 && <span className="text-label-3">{t("{n} Bildschirm(e) nicht angeschlossen: ihre Werte bleiben im Profil", { n: r.absent.length })}</span>}
-      {failed.length > 0 && (
-        <div className="flex gap-1.5 pt-1">
-          <Button onClick={() => void retryProfile()}>{t("Erneut versuchen")}</Button>
-          <Button onClick={() => screensState.set((s) => ({ ...s, report: null }))}>{t("Schließen")}</Button>
-        </div>
-      )}
+      <div className="flex gap-1.5 pt-1">
+        {retryable(failed).length > 0 && <Button onClick={() => void retryProfile()}>{t("Erneut versuchen")}</Button>}
+        <Button onClick={() => screensState.set((s) => ({ ...s, report: null }))}>{t("Schließen")}</Button>
+      </div>
     </div>
   );
 }
@@ -243,7 +239,7 @@ function Report() {
 const settingName = (s: string) => t(s === "brightness" ? "Helligkeit" : s === "contrast" ? "Kontrast" : s === "volume" ? "Lautsprecher des Monitors" : s === "color" ? "Farbvoreinstellung" : s === "input" ? "Eingang" : s === "power" ? "Energiemodus" : "Drehung");
 
 function Badge({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "warn" }) {
-  return <span className={`rounded-full px-1.5 py-px text-[10px] font-medium ${tone === "warn" ? "bg-orange/15 text-orange" : "bg-fill-2 text-label-3"}`}>{children}</span>;
+  return <span className={`rounded-full px-1.5 py-px text-[10px] font-medium ${tone === "warn" ? "bg-orange/15 text-orange" : "bg-fill-2 text-label-2"}`}>{children}</span>;
 }
 
 function ScreenCard({ screen, index, open, onToggle }: { screen: Screen; index: number; open: boolean; onToggle: () => void }) {
@@ -255,15 +251,19 @@ function ScreenCard({ screen, index, open, onToggle }: { screen: Screen; index: 
   const refused = refusal(screen.id, "brightness");
   const link = settings.use().display.brightnessAll;
 
+  useEffect(() => {
+    if (!refused) void readOnce(screen.id, "brightness");
+  }, [screen, refused]);
+
   // Unfolded: the other settings and the discrete choices, once.
   useEffect(() => {
     if (!open || refused) return;
-    for (const s of ["contrast", "volume"] as const) if (!values[s]) void readOnce(screen.id, s);
+    for (const s of ["contrast", "volume"] as const) void readOnce(screen.id, s);
     if (own.color || own.input || own.power) {
       void loadChoices(screen.id);
-      for (const s of ["color", "input", "power"] as const) if (own[s] && !values[s]) void readOnce(screen.id, s);
+      for (const s of ["color", "input", "power"] as const) if (own[s]) void readOnce(screen.id, s);
     }
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [screen, open, refused, own.color, own.input, own.power]);
 
   return (
     <section aria-label={name} className="flex flex-col gap-1.5 rounded-[14px] bg-fill-1 px-3 pt-2 pb-2.5 material:rounded-[20px]">
@@ -294,7 +294,7 @@ function ScreenCard({ screen, index, open, onToggle }: { screen: Screen; index: 
           <Button onClick={() => updateOwn(screen.id, { associated: true })}>{t("Diesem Monitor zuordnen")}</Button>
         </Notice>
       )}
-      {screen.blocked && !own.exclude && (
+      {screen.interrupted && !own.exclude && (
         <Notice text={t("Eine Analyse wurde unterbrochen (Absturz oder Neustart). Bis zur Freigabe bekommt der Monitor keine Anfrage.")}>
           <Button onClick={() => void screensApi.clearBlock(screen.id).then(() => relist())}>{t("Freigeben")}</Button>
         </Notice>
@@ -306,7 +306,7 @@ function ScreenCard({ screen, index, open, onToggle }: { screen: Screen; index: 
           <LevelRow screen={screen.id} name={name} setting="volume" reading={values.volume} optional />
           {(["color", "input", "power"] as const).map((s) => own[s] && <ChoiceRow key={s} screen={screen} name={name} setting={s} reading={values[s]} />)}
           {!own.color && !own.input && !own.power && !screen.internal && (
-            <button className="pressable self-start text-caption text-label-3 hover:text-label" onClick={() => navigate("settings", "screens")}>
+            <button className="pressable self-start text-start text-caption text-label-2 hover:text-label" onClick={() => navigate("settings", "screens")}>
               {t("Farben, Eingänge und Energiemodus in den Einstellungen erlauben")}
             </button>
           )}
@@ -343,7 +343,7 @@ function LevelRow({ screen, name, setting, reading, optional }: { screen: string
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-2">
-        <span className="w-24 shrink-0 truncate text-caption text-label-3">{t(LEVEL_NAMES[setting])}</span>
+        <span className="w-[30%] max-w-32 shrink-0 text-caption leading-tight text-label-2 [overflow-wrap:anywhere]">{t(LEVEL_NAMES[setting])}</span>
         <div className="min-w-0 flex-1" dir="ltr">
           {value === null ? (
             <div className="h-6 rounded-full bg-fill-2" aria-label={label} role="img" />
@@ -397,7 +397,7 @@ function ChoiceRow({ screen, name, setting, reading }: { screen: Screen; name: s
   if (!offered?.length)
     return (
       <div className="flex items-center gap-2 text-caption text-label-3">
-        <span className="w-24 shrink-0 truncate">{title}</span>
+        <span className="w-[30%] max-w-32 shrink-0 leading-tight [overflow-wrap:anywhere]">{title}</span>
         {t("Noch nicht ermittelt")}
         <button className="pressable text-label-2 underline-offset-2 hover:underline" onClick={() => navigate("settings", "screens")}>
           {t("In den Einstellungen ermitteln")}
@@ -408,7 +408,7 @@ function ChoiceRow({ screen, name, setting, reading }: { screen: Screen; name: s
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-2">
-        <span className="w-24 shrink-0 truncate text-caption text-label-3">{title}</span>
+        <span className="w-[30%] max-w-32 shrink-0 text-caption leading-tight text-label-2 [overflow-wrap:anywhere]">{title}</span>
         {setting === "input" && own.quickInputs.length > 0 ? (
           <div role="group" aria-label={`${name} · ${title}`} className="flex flex-wrap gap-1">
             {own.quickInputs.filter((v) => offered.includes(v)).map((v) => (
@@ -439,8 +439,8 @@ function RotationRow({ screen, name }: { screen: Screen; name: string }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="flex items-center gap-2">
-      <span className="w-24 shrink-0 truncate text-caption text-label-3">{t("Drehung")}</span>
-      <div role="radiogroup" aria-label={`${name} · ${t("Drehung")}`} className="flex gap-1">
+      <span className="w-[30%] max-w-32 shrink-0 text-caption leading-tight text-label-2 [overflow-wrap:anywhere]">{t("Drehung")}</span>
+      <div role="radiogroup" aria-label={`${name} · ${t("Drehung")}`} className="flex flex-wrap gap-1">
         {[0, 90, 180, 270].map((deg) => (
           <button
             key={deg}

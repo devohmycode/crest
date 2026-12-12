@@ -57,6 +57,7 @@ const samples: Sample[] = [
 const local = new Set<ScreenEvents>();
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const sample = (id: string) => samples.find((s) => s.id === id);
+const originalRotation = new Map<string, number>();
 
 async function sampleSet(id: string, setting: Setting, value: number, confirm: boolean): Promise<number> {
   await wait(120);
@@ -67,6 +68,7 @@ async function sampleSet(id: string, setting: Setting, value: number, confirm: b
   if ((setting === "color" || setting === "input" || setting === "power") && !s.choices[setting]?.includes(value)) throw "invalid";
   if (setting === "rotation") {
     if (![0, 90, 180, 270].includes(value)) throw "invalid";
+    if (!originalRotation.has(id)) originalRotation.set(id, s.rotation);
     s.rotation = value;
   } else s.values[setting] = setting === "brightness" || setting === "contrast" || setting === "volume" ? Math.round(Math.min(100, Math.max(0, value))) : value;
   const confirmed = setting === "rotation" ? s.rotation : s.values[setting]!;
@@ -79,6 +81,7 @@ async function sampleSet(id: string, setting: Setting, value: number, confirm: b
 const strip = (s: Sample): Screen => ({ id: s.id, name: s.name, model: s.model, primary: s.primary, internal: s.internal, ambiguous: s.ambiguous, blocked: s.blocked, rotation: s.rotation });
 
 export const screensApi = {
+  current: (): Promise<string> => real ? invoke<string>("screen_current") : Promise.resolve(samples[0].id),
   list: (): Promise<Screen[]> => (real ? invoke<Screen[]>("screen_list") : Promise.resolve(screensAvailable && !isNative ? samples.map(strip) : [])),
   configure: (config: ScreenConfig): Promise<void> => (real ? invoke<void>("screen_configure", { config }) : Promise.resolve()),
   clearBlock: (id: string): Promise<void> => (real ? invoke<void>("screen_clear_block", { id }) : Promise.resolve()),
@@ -102,6 +105,9 @@ export const screensApi = {
   choices: (id: string): Promise<Choices> => (real ? invoke<unknown>("screen_choices", { id }).then(normalizeChoices) : Promise.resolve({ ...(sample(id)?.choices ?? {}) })),
   confirmRotation: (id: string, keep: boolean): Promise<void> => {
     if (real) return invoke<void>("screen_confirm_rotation", { id, keep });
+    const s = sample(id);
+    if (s && !keep) s.rotation = originalRotation.get(id) ?? s.rotation;
+    originalRotation.delete(id);
     return Promise.resolve();
   },
   identify: (): Promise<void> => (real ? invoke<void>("screen_identify") : Promise.resolve()),
@@ -110,7 +116,7 @@ export const screensApi = {
   reply: (request: number, result: unknown, error: string | null): Promise<void> => (real ? invoke<void>("screen_reply", { request, result, error }) : Promise.resolve()),
 };
 
-/** Listens to the module's events: shortcut, wheel, topology, external, manual and cli reach the notch window only, changed every window. */
+/** Topology and confirmed levels also reach the bar on each monitor. */
 export function onScreens(h: ScreenEvents): () => void {
   if (!real) {
     local.add(h);

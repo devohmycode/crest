@@ -244,6 +244,8 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         return;
     }
     let id = shortcut.id();
+    #[cfg(windows)]
+    if crate::screen_settings::shortcut(id) { return; }
     let (open, hide, resize, find, mic, search, todo_done, tool, launch, bar_key) = {
         let b = app.state::<Hotkeys>();
         let b = b.0.lock().unwrap();

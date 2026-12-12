@@ -107,19 +107,20 @@ jobs:
           npm test
           if ($LASTEXITCODE) { exit 1 }
           cd src-tauri
-          cargo test --lib
+          cargo test --lib --bin holmlet-display
           if ($LASTEXITCODE) { exit 1 }
-      # holmlet-notify ships in the portable zips (scripts/portable-package.ps1): a missing exe must stop the run before
-      # tauri-action publishes anything. Building it for arm64 here also compiles the app's library and every dependency
+      # Both console tools ship in the portable zips (scripts/portable-package.ps1): a missing exe must stop the run before
+      # tauri-action publishes anything. Building them for arm64 here also compiles the app's library and every dependency
       # for arm64, so a cross-compile problem stops the run before the x64 release is out.
-      - name: Build holmlet-notify
+      - name: Build console companions
         shell: pwsh
         working-directory: src-tauri
         run: |
           foreach ($target in 'x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc') {
-            cargo build --release --bin holmlet-notify --target $target
+            cargo build --release --bin holmlet-notify --bin holmlet-display --target $target
             if ($LASTEXITCODE) { exit 1 }
             if (-not (Test-Path "target/$target/release/holmlet-notify.exe")) { Write-Error "target/$target/release/holmlet-notify.exe is missing"; exit 1 }
+            if (-not (Test-Path "target/$target/release/holmlet-display.exe")) { Write-Error "target/$target/release/holmlet-display.exe is missing"; exit 1 }
           }
       - name: Installer x64
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0

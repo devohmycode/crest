@@ -53,11 +53,15 @@ fn state() -> std::sync::MutexGuard<'static, State> {
 /// The console display went off (false) or came back, dimmed included (true).
 pub fn set_display(on: bool) {
     state().set(Some(!on), None, Instant::now());
+    #[cfg(windows)]
+    if on { crate::screen_settings::changed(); }
 }
 
 /// The system is suspending (true) or resumed (false).
 pub fn set_suspended(suspended: bool) {
     state().set(None, Some(suspended), Instant::now());
+    #[cfg(windows)]
+    if !suspended { crate::screen_settings::changed(); }
 }
 
 /// Screen off or suspending: skip every device read.

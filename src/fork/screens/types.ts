@@ -14,6 +14,8 @@ export interface Screen {
   ambiguous: boolean;
   /** Excluded from exchanges, or an analysis of its capabilities was interrupted: it receives no request. */
   blocked: boolean;
+  /** Only a scan interruption can be cleared with the recovery button. */
+  interrupted?: boolean;
   /** 0, 90, 180 or 270. */
   rotation: number;
 }

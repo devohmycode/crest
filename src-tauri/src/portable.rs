@@ -1,4 +1,4 @@
-//! Portable copy: a `Crest.portable` file next to the executable keeps every file the app writes
+//! Portable copy: a `Holmlet.portable` file next to the executable keeps every file the app writes
 //! (the WebView2 profile with settings and notes, the vault, caches) in a `data` folder beside it.
 //! Secrets stay in Windows Credential Manager on purpose. The installer never ships the marker, so
 //! an installed copy or a build output is never portable.
@@ -6,10 +6,10 @@
 //! Updating in place: the release's latest.json has a `windows-x86_64-portable` and a `windows-aarch64-portable`
 //! entry for the portable zips with their minisign signatures; a copy reads the one of the architecture it was
 //! built for. The updater plugin checks that entry and verifies the
-//! download; the new executable is written as `Crest.exe.new`, the running one is renamed to
-//! `Crest.exe.old` (Windows allows renaming a running executable), the new one takes its name and is
+//! download. The new executable is written as `Holmlet.exe.new`, the running one is renamed to
+//! `Holmlet.exe.old` (Windows allows renaming a running executable), the new one takes its name and is
 //! started with `--after-update <pid>`, which waits for this process to exit before it runs (the
-//! single-instance lock) and removes the old file. crest-notify.exe next to it is swapped the same way first. A folder the user cannot write to (checked once
+//! single-instance lock) and removes the old file. The two console tools are swapped first. A folder the user cannot write to (checked once
 //! at start) keeps its data in the installed location and gets the download page instead.
 //!
 //! The Store build (feature `store`) is never portable and never updates itself: the Microsoft Store does that.
@@ -31,8 +31,9 @@ pub const DATA: &str = "data";
 const TARGET: &str = if cfg!(target_arch = "aarch64") { "windows-aarch64-portable" } else { "windows-x86_64-portable" };
 const DOWNLOAD_PAGE: &str = "https://github.com/devohmycode/holmlet/releases/latest";
 const AFTER_UPDATE: &str = "--after-update";
-/// The command-line tool shipped next to Crest.exe (src/bin/crest-notify.rs), updated with it.
+/// Console companions updated alongside the application.
 pub const NOTIFY_EXE: &str = "holmlet-notify.exe";
+const DISPLAY_EXE: &str = "holmlet-display.exe";
 
 static EXE: OnceLock<Option<PathBuf>> = OnceLock::new();
 
@@ -129,7 +130,7 @@ pub fn after_update(args: &[String]) {
         }
     }
     if let Some(exe) = exe() {
-        for file in [exe.to_path_buf(), exe.with_file_name(NOTIFY_EXE)] {
+        for file in [exe.to_path_buf(), exe.with_file_name(NOTIFY_EXE), exe.with_file_name(DISPLAY_EXE)] {
             let _ = fs::remove_file(sibling(&file, "old"));
             let _ = fs::remove_file(sibling(&file, "new"));
         }
@@ -160,27 +161,27 @@ fn can_write(dir: &Path) -> bool {
     ok
 }
 
-/// The executables from a portable zip: the app's (its one `.exe` other than crest-notify; the zip wraps the files in a folder and the
-/// copy may have been renamed) and crest-notify's when the zip has it.
-pub fn exes_from_zip(zip: &[u8]) -> Result<(Vec<u8>, Option<Vec<u8>>), String> {
+/// The application may have been renamed. Identify companions before selecting it,
+/// even if they precede the application in the archive. Older packages omit them.
+pub fn exes_from_zip(zip: &[u8]) -> Result<(Vec<u8>, Vec<(&'static str, Vec<u8>)>), String> {
     let mut archive = zip::ZipArchive::new(Cursor::new(zip)).map_err(|e| e.to_string())?;
-    let (mut app, mut notify) = (None, None);
+    let (mut app, mut companions) = (None, Vec::new());
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
         let path = entry.enclosed_name().ok_or("unsafe path in the update")?;
         if !entry.is_file() || !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
             continue;
         }
-        let is_notify = path.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NOTIFY_EXE));
+        let companion = [NOTIFY_EXE, DISPLAY_EXE].into_iter().find(|name| path.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name)));
         let mut bytes = Vec::with_capacity(entry.size() as usize);
         entry.read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-        if is_notify {
-            notify = Some(bytes);
+        if let Some(name) = companion {
+            companions.push((name, bytes));
         } else if app.is_none() {
             app = Some(bytes);
         }
     }
-    app.map(|a| (a, notify)).ok_or_else(|| "no executable in the update".into())
+    app.map(|a| (a, companions)).ok_or_else(|| "no executable in the update".into())
 }
 /// Puts the new executable in place of the running one; on any error the old one stays where it was.
 pub fn swap(exe: &Path, bytes: &[u8]) -> std::io::Result<()> {
@@ -255,11 +256,10 @@ pub async fn portable_install(app: AppHandle) -> Result<bool, String> {
         )
         .await
         .map_err(|e| e.to_string())?;
-    let (bytes, notify) = exes_from_zip(&zip)?;
-    // crest-notify first: if it fails, the app's own exe is still untouched. A missing one (an older copy) is simply written.
-    if let Some(notify) = notify {
-        let path = exe.with_file_name(NOTIFY_EXE);
-        if path.exists() { swap(&path, &notify) } else { fs::write(&path, &notify) }.map_err(|e| e.to_string())?;
+    let (bytes, companions) = exes_from_zip(&zip)?;
+    for (name, data) in companions {
+        let path = exe.with_file_name(name);
+        if path.exists() { swap(&path, &data) } else { fs::write(&path, &data) }.map_err(|e| e.to_string())?;
     }
     swap(exe, &bytes).map_err(|e| e.to_string())?;
     Command::new(exe).arg(AFTER_UPDATE).arg(std::process::id().to_string()).spawn().map_err(|e| e.to_string())?;
@@ -332,14 +332,16 @@ mod tests {
             std::io::Write::write_all(&mut zip, b"note").unwrap();
             zip.start_file("Crest/holmlet-notify.exe", options).unwrap();
             std::io::Write::write_all(&mut zip, b"notify").unwrap();
+            zip.start_file("Crest/holmlet-display.exe", options).unwrap();
+            std::io::Write::write_all(&mut zip, b"display").unwrap();
             zip.start_file("Crest/Crest.exe", options).unwrap();
             std::io::Write::write_all(&mut zip, b"binary").unwrap();
             zip.finish().unwrap();
         }
         let bytes = buf.into_inner();
-        let (app, notify) = exes_from_zip(&bytes).unwrap();
+        let (app, companions) = exes_from_zip(&bytes).unwrap();
         assert_eq!(app, b"binary");
-        assert_eq!(notify.as_deref(), Some(&b"notify"[..]));
+        assert_eq!(companions, [(NOTIFY_EXE, b"notify".to_vec()), (DISPLAY_EXE, b"display".to_vec())]);
         assert!(exes_from_zip(b"not a zip").is_err());
     }
 }

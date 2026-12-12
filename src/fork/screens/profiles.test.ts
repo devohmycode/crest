@@ -37,7 +37,12 @@ test("reordering keeps every id, so shortcuts and rules keep their profile", () 
 
 test("the plan writes present screens only, and the colour only where allowed", () => {
   const p: Profile = { id: "p1", name: "Bureau", version: 1, favorite: false, screens: { "1": { brightness: 65, color: 5 }, "2": { brightness: 45 }, "3": { brightness: 20 } } };
-  const steps = plan(p, [screen("1"), screen("2")], { "1": { color: false } });
+  const skipped: import("./profiles.ts").StepResult[] = [];
+  const steps = plan(p, [screen("1"), screen("2")], { "1": { color: false } }, skipped);
+  assert.deepEqual(skipped, [
+    { screen: "1", setting: "color", value: 5, error: "denied" },
+    { screen: "3", setting: "brightness", value: 20, error: "disconnected" },
+  ]);
   assert.deepEqual(steps, [
     { screen: "1", setting: "brightness", value: 65 },
     { screen: "2", setting: "brightness", value: 45 },
