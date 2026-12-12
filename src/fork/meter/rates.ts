@@ -10,7 +10,20 @@ export interface RustReading {
   /** Cycles per millisecond at the processor's rated speed; 0 when unknown, and CPU time is then read by clock ticks. */
   cyclesPerMs: number;
   threads: { id: number; name: string; cpuMs: number; cycles: number; wakeups: number }[];
-  processes: { pid: number; parent: number; name: string; cpuMs: number; cycles: number; wakeups: number; threads: number }[];
+  processes: {
+    pid: number;
+    parent: number;
+    name: string;
+    /** "app", WebView2's "browser", "renderer", "gpu-process", "utility NetworkService"…, or empty for a tool the app runs. */
+    role: string;
+    cpuMs: number;
+    cycles: number;
+    wakeups: number;
+    threads: number;
+    privateWorkingSetKb: number;
+    workingSetKb: number;
+    privateKb: number;
+  }[];
   commands: TallyRow[];
 }
 
@@ -31,6 +44,8 @@ export interface TaskCost {
   /** CPU time as a share of one core, in percent. */
   cpuPercent: number;
   wakeupsPerSecond: number;
+  /** A process's private working set at the later reading, in MB. */
+  memoryMb?: number;
 }
 
 export interface Rate {
@@ -75,11 +90,12 @@ export function processCosts(before: RustReading, after: RustReading): TaskCost[
     .map((p) => {
       const was = previous.get(p.pid);
       return {
-        feature: p.name,
-        name: `${p.name} ${p.pid}`,
+        feature: p.role || p.name,
+        name: `${p.role || p.name} ${p.pid}`,
         threads: p.threads,
         cpuPercent: (cpuSpent(was, p, after.cyclesPerMs) / (seconds * 1000)) * 100,
         wakeupsPerSecond: Math.max(0, p.wakeups - (was?.wakeups ?? 0)) / seconds,
+        memoryMb: p.privateWorkingSetKb / 1024,
       };
     })
     .sort((a, b) => b.cpuPercent - a.cpuPercent);

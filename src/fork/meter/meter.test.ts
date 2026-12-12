@@ -83,7 +83,19 @@ const reading = (atMs: number, threads: Thread[], cyclesPerMs = 0): RustReading 
   cyclesPerMs,
   threads: threads.map((t) => ({ ...t, cycles: t.cpuMs * 1000 })),
   processes: [
-    { pid: 1, parent: 0, name: "Holmlet.exe", cpuMs: threads.reduce((a, t) => a + t.cpuMs, 0), cycles: threads.reduce((a, t) => a + t.cpuMs * 1000, 0), wakeups: 0, threads: threads.length },
+    {
+      pid: 1,
+      parent: 0,
+      name: "Holmlet.exe",
+      role: "app",
+      cpuMs: threads.reduce((a, t) => a + t.cpuMs, 0),
+      cycles: threads.reduce((a, t) => a + t.cpuMs * 1000, 0),
+      wakeups: 0,
+      threads: threads.length,
+      privateWorkingSetKb: 0,
+      workingSetKb: 0,
+      privateKb: 0,
+    },
   ],
   commands: [],
 });

@@ -2,8 +2,8 @@
 // handlers take, long frames and the scripts that made them long, frame times while something animates, writes to the stores.
 // Rust counts its own side (src-tauri/src/fork/meter.rs).
 //
-// Nothing runs on its own: each counter is a few operations on the path it counts, and frames are sampled only while a CSS
-// animation or transition runs. A reading is taken when asked: `window.__holmletMeter.read()` in this window, or for every
+// Nothing runs on its own: each counter is a few operations on the path it counts, and frames are counted only while something
+// animates. A reading is taken when asked: `window.__holmletMeter.read()` in this window, or for every
 // window through localStorage (`ASK`), which each window answers under `REPORT` + its name.
 
 import { Frames, Tally, eventName, ipcCommand, sourceOf, type TallyRow } from "./tally.ts";
@@ -62,7 +62,7 @@ export function installMeter(): void {
   countInvokes();
   countEvents(internals);
   watchLongFrames();
-  sampleAnimations();
+  sampleFrames();
   answerAsks();
   (window as unknown as { __holmletMeter?: { read: () => PageReading } }).__holmletMeter = { read: readPage };
 }
@@ -137,22 +137,41 @@ function watchLongFrames() {
   }
 }
 
-// Frame times while a CSS animation or transition runs: sampling starts on their start event and stops with the last one.
-function sampleAnimations() {
-  let sampling = false;
+// Frame times while something animates. A script animation (the notch's, by motion) asks for each next frame from the frame
+// before: each such frame is counted, with the time since the one before. A CSS animation or transition runs without a
+// script: while one runs, the meter asks for the frames itself. A single frame asked for once (a measure) is not counted.
+// requestAnimationFrame is replaced before any other module reads it (boot.ts starts the meter first).
+function sampleFrames() {
+  const ask = window.requestAnimationFrame.bind(window);
   let last = 0;
+  let continued = false;
+  let inFrame = false;
+  window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+    if (inFrame) continued = true;
+    return ask((now) => {
+      if (now !== last) {
+        if (continued && last) frames.add(now - last);
+        last = now;
+        continued = false;
+      }
+      inFrame = true;
+      try {
+        callback(now);
+      } finally {
+        inFrame = false;
+      }
+    });
+  };
+  let sampling = false;
   const running = () => document.getAnimations().some((a) => a.playState === "running");
-  const tick = (now: number) => {
-    if (last) frames.add(now - last);
-    last = now;
-    if (running()) requestAnimationFrame(tick);
+  const tick = () => {
+    if (running()) window.requestAnimationFrame(tick);
     else sampling = false;
   };
   const start = () => {
     if (sampling) return;
     sampling = true;
-    last = 0;
-    requestAnimationFrame(tick);
+    window.requestAnimationFrame(tick);
   };
   for (const type of ["animationstart", "transitionrun"]) document.addEventListener(type, start, { capture: true, passive: true });
 }

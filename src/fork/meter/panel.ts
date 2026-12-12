@@ -111,7 +111,10 @@ async function refresh() {
     const total = own.reduce((a, p) => a + p.cpuPercent, 0);
     parts.push(`<div style="opacity:.7">Whole app: ${num(total, 2)} % of one core (${rust.cores} cores)</div>`);
     parts.push(table("Tasks (threads of the app)", ["task", "CPU %", "wake/s"], tasks(taskCosts(lastRust, rust), 14)));
-    parts.push(table("Processes", ["process", "CPU %", "wake/s"], tasks(own, 10)));
+    const processRows = own
+      .slice(0, 10)
+      .map((c) => [escape(c.name), num(c.cpuPercent, 2), num(c.wakeupsPerSecond, 0), num(c.memoryMb ?? 0)]);
+    parts.push(table("Processes", ["process", "CPU %", "wake/s", "memory MB"], processRows));
     const rustCommands = new Map(rates(lastRust.commands, rust.commands, seconds).map((r) => [r.name, r]));
     const names = new Set([...rustCommands.keys(), ...invokesByCommand.keys()]);
     const rows = [...names]

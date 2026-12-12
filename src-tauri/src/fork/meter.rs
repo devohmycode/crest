@@ -105,10 +105,18 @@ pub struct ProcessReading {
     pid: u32,
     parent: u32,
     name: String,
+    /// What the process is to the app: "app" for its own, WebView2's "browser", "renderer", "gpu-process",
+    /// "utility NetworkService"…, from its command line; empty for the tools the app runs.
+    role: String,
     cpu_ms: f64,
     cycles: u64,
     wakeups: u64,
     threads: u32,
+    /// Memory in KB: the private working set (Task Manager's Memory column), the whole working set, and the private
+    /// bytes committed (in RAM or in the page file).
+    private_working_set_kb: u64,
+    working_set_kb: u64,
+    private_kb: u64,
 }
 
 #[derive(Serialize)]
@@ -152,7 +160,7 @@ mod windows_side {
     use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
     use windows::Win32::Foundation::{CloseHandle, LocalFree, HLOCAL};
     use windows::Win32::System::Threading::{
-        GetCurrentProcessId, GetCurrentThread, GetCurrentThreadId, GetThreadDescription, OpenThread, SetThreadDescription,
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, GetCurrentProcessId, GetCurrentThread, GetCurrentThreadId, GetThreadDescription, OpenThread, SetThreadDescription,
         THREAD_QUERY_LIMITED_INFORMATION,
     };
 
@@ -223,6 +231,62 @@ mod windows_side {
     #[link(name = "ntdll")]
     extern "system" {
         fn NtQuerySystemInformation(class: u32, info: *mut c_void, length: u32, returned: *mut u32) -> i32;
+    }
+
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn NtQueryInformationProcess(process: *mut c_void, class: u32, info: *mut c_void, length: u32, returned: *mut u32) -> i32;
+    }
+
+    const PROCESS_COMMAND_LINE_INFORMATION: u32 = 60;
+
+    /// A process's command line, read the way Task Manager reads it (UNICODE_STRING at the head of the buffer).
+    fn command_line(pid: u32) -> Option<String> {
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }.ok()?;
+        let mut buffer: Vec<u64> = vec![0; 1024];
+        let mut written = 0u32;
+        let mut status = unsafe {
+            NtQueryInformationProcess(handle.0, PROCESS_COMMAND_LINE_INFORMATION, buffer.as_mut_ptr().cast(), (buffer.len() * 8) as u32, &mut written)
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            buffer.resize(written as usize / 8 + 2, 0);
+            status = unsafe {
+                NtQueryInformationProcess(handle.0, PROCESS_COMMAND_LINE_INFORMATION, buffer.as_mut_ptr().cast(), (buffer.len() * 8) as u32, &mut written)
+            };
+        }
+        let _ = unsafe { CloseHandle(handle) };
+        if status < 0 {
+            return None;
+        }
+        let base = buffer.as_ptr().cast::<u8>();
+        // SAFETY: the buffer starts with the UNICODE_STRING, whose text lies in the same buffer.
+        let (length, text) = unsafe { (*base.cast::<u16>(), *base.add(8).cast::<*const u16>()) };
+        let end = buffer.as_ptr() as usize + buffer.len() * 8;
+        if text.is_null() || (text as usize) < base as usize || text as usize + usize::from(length) > end {
+            return None;
+        }
+        Some(String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(text, usize::from(length) / 2) }))
+    }
+
+    /// What a process started by the app is, from its command line: WebView2's process type (`--type=`, with the
+    /// service of a utility process), "browser" for WebView2's main process, or empty.
+    pub(super) fn role_of(name: &str, command_line: &str) -> String {
+        let arg = |key: &str| command_line.split_whitespace().find_map(|a| a.trim_matches('"').strip_prefix(key).map(str::to_owned));
+        match arg("--type=") {
+            Some(kind) if kind == "utility" => match arg("--utility-sub-type=") {
+                Some(sub) => format!("utility {}", sub.rsplit('.').next().unwrap_or(&sub)),
+                None => kind,
+            },
+            Some(kind) => kind,
+            None if name.eq_ignore_ascii_case("msedgewebview2.exe") => "browser".to_owned(),
+            None => String::new(),
+        }
+    }
+
+    /// Roles by process id, with the process's creation time: a reused id is read again.
+    fn roles() -> &'static Mutex<HashMap<u32, (i64, String)>> {
+        static ROLES: OnceLock<Mutex<HashMap<u32, (i64, String)>>> = OnceLock::new();
+        ROLES.get_or_init(Default::default)
     }
 
     #[link(name = "kernel32")]
@@ -297,6 +361,9 @@ mod windows_side {
         cycles: u64,
         switches: u64,
         thread_count: u32,
+        private_working_set: u64,
+        working_set: u64,
+        private: u64,
         threads: Vec<(u32, i64, u64, u32)>,
     }
 
@@ -365,6 +432,9 @@ mod windows_side {
                 cycles: entry.cycle_time,
                 switches,
                 thread_count: entry.number_of_threads,
+                private_working_set: entry.working_set_private_size.max(0) as u64,
+                working_set: entry.working_set_size as u64,
+                private: entry.pagefile_usage as u64,
                 threads,
             });
             if entry.next_entry_offset == 0 {
@@ -394,16 +464,33 @@ mod windows_side {
             }
             i += 1;
         }
+        let mut roles = roles().lock().unwrap_or_else(|e| e.into_inner());
+        roles.retain(|pid, _| seen.contains(pid));
         let processes = tree
             .iter()
             .map(|p| ProcessReading {
                 pid: p.pid,
                 parent: p.parent,
                 name: p.name.clone(),
+                role: if p.pid == own {
+                    "app".to_owned()
+                } else {
+                    match roles.get(&p.pid) {
+                        Some((created, role)) if *created == p.created => role.clone(),
+                        _ => {
+                            let role = command_line(p.pid).map(|c| role_of(&p.name, &c)).unwrap_or_default();
+                            roles.insert(p.pid, (p.created, role.clone()));
+                            role
+                        }
+                    }
+                },
                 cpu_ms: p.cpu as f64 / 10_000.0,
                 cycles: p.cycles,
                 wakeups: p.switches,
                 threads: p.thread_count,
+                private_working_set_kb: p.private_working_set / 1024,
+                working_set_kb: p.working_set / 1024,
+                private_kb: p.private / 1024,
             })
             .collect();
 
@@ -461,6 +548,21 @@ mod tests {
         println!("{:.0} ns per command", started.elapsed().as_secs_f64() * 1e9 / f64::from(n));
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn webview2_processes_are_named_by_their_role() {
+        use windows_side::role_of;
+        let exe = r#""C:\Program Files (x86)\Microsoft\EdgeWebView\Application\msedgewebview2.exe""#;
+        assert_eq!(role_of("msedgewebview2.exe", &format!("{exe} --embedded-browser-webview=1 --webview-exe-name=Holmlet.exe")), "browser");
+        assert_eq!(role_of("msedgewebview2.exe", &format!("{exe} --type=renderer --renderer-client-id=5")), "renderer");
+        assert_eq!(role_of("msedgewebview2.exe", &format!("{exe} --type=gpu-process")), "gpu-process");
+        assert_eq!(
+            role_of("msedgewebview2.exe", &format!("{exe} --type=utility --utility-sub-type=network.mojom.NetworkService")),
+            "utility NetworkService"
+        );
+        assert_eq!(role_of("agy.exe", "agy -p /usage"), "");
+    }
+
     #[test]
     fn readings_move_forward() {
         let first = read().at_ms;
@@ -494,5 +596,7 @@ mod tests {
         assert_eq!(own.pid, std::process::id());
         assert!(own.cpu_ms >= thread.cpu_ms);
         assert!(reading.threads.iter().any(|t| t.name == "main"));
+        assert_eq!(own.role, "app");
+        assert!(own.private_working_set_kb > 0 && own.working_set_kb >= own.private_working_set_kb && own.private_kb > 0);
     }
 }
